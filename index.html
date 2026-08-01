@@ -1,0 +1,3106 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Agent工程师 · 故障排查实战测评</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&family=JetBrains+Mono:wght@400;500;700&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg-primary: #0a0e17;
+  --bg-secondary: #111827;
+  --bg-tertiary: #1a2332;
+  --bg-card: rgba(26, 35, 50, 0.85);
+  --border-color: rgba(100, 130, 180, 0.15);
+  --border-active: rgba(0, 212, 170, 0.4);
+  --text-primary: #e2e8f0;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --accent-teal: #00d4aa;
+  --accent-cyan: #00bcd4;
+  --accent-amber: #ffb74d;
+  --accent-rose: #f87171;
+  --accent-blue: #60a5fa;
+  --gradient-teal: linear-gradient(135deg, #00d4aa 0%, #00bcd4 100%);
+  --shadow-lg: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+  --font-body: 'Noto Sans SC', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  --font-display: 'Playfair Display', serif;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: var(--font-body);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Background mesh gradient */
+body::before {
+  content: '';
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background:
+    radial-gradient(ellipse at 20% 20%, rgba(0, 212, 170, 0.06) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 80%, rgba(0, 188, 212, 0.05) 0%, transparent 50%),
+    radial-gradient(ellipse at 50% 50%, rgba(10, 14, 23, 0.8) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.page { display: none; position: relative; z-index: 1; min-height: 100vh; }
+.page.active { display: block; }
+
+/* ===== NAVIGATION ===== */
+.nav-bar {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: 56px;
+  background: rgba(10, 14, 23, 0.92);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border-color);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  z-index: 100;
+}
+
+.nav-logo {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 900;
+  background: var(--gradient-teal);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.nav-links { display: flex; gap: 8px; }
+
+.nav-btn {
+  padding: 8px 16px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-body);
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.nav-btn:hover { color: var(--text-primary); background: rgba(255,255,255,0.03); }
+.nav-btn.active { color: var(--accent-teal); border-color: var(--border-active); background: rgba(0, 212, 170, 0.06); }
+
+/* ===== PAGE 1: ASSESSMENT ===== */
+.assessment-container {
+  padding-top: 56px;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Top bar */
+.top-bar {
+  height: 56px;
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border-color);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+}
+
+.top-bar-title { font-size: 15px; font-weight: 700; color: var(--text-primary); }
+.top-bar-meta { display: flex; align-items: center; gap: 24px; }
+
+.countdown {
+  font-family: var(--font-mono);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--accent-teal);
+  background: rgba(0, 212, 170, 0.1);
+  padding: 6px 14px;
+  border-radius: 8px;
+  border: 1px solid rgba(0, 212, 170, 0.2);
+}
+
+.auto-save {
+  font-size: 12px;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.save-dot {
+  width: 6px; height: 6px;
+  background: var(--accent-teal);
+  border-radius: 50%;
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+.btn-primary {
+  padding: 8px 20px;
+  background: var(--gradient-teal);
+  color: #0a0e17;
+  border: none;
+  border-radius: 8px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 8px 20px rgba(0, 212, 170, 0.3); }
+
+/* Three column layout */
+.three-col {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+/* Left panel */
+.left-panel {
+  width: 300px;
+  background: var(--bg-secondary);
+  border-right: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+}
+
+.tab-bar {
+  display: flex;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--border-color);
+  background: var(--bg-tertiary);
+}
+
+.tab-btn {
+  flex: 1;
+  padding: 12px 8px;
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.3s ease;
+  border-bottom: 2px solid transparent;
+}
+
+.tab-btn:hover { color: var(--text-secondary); }
+.tab-btn.active { color: var(--accent-teal); border-bottom-color: var(--accent-teal); background: rgba(0, 212, 170, 0.05); }
+
+.tab-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+}
+
+.tab-pane { display: none; }
+.tab-pane.active { display: block; }
+
+/* Dialogue cards */
+.dialogue-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 12px;
+  transition: all 0.3s ease;
+}
+
+.dialogue-card:hover { border-color: var(--border-active); }
+
+.dialogue-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.dialogue-id {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent-cyan);
+  background: rgba(0, 188, 212, 0.1);
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+.dialogue-status {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-weight: 500;
+}
+
+.status-correct { background: rgba(0, 212, 170, 0.15); color: var(--accent-teal); }
+.status-error { background: rgba(248, 113, 113, 0.15); color: var(--accent-rose); }
+
+.dialogue-row {
+  font-size: 12px;
+  margin-bottom: 6px;
+  line-height: 1.5;
+}
+
+.dialogue-label { color: var(--text-muted); display: inline-block; width: 60px; }
+.dialogue-value { color: var(--text-primary); }
+
+/* Trace log */
+.trace-step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px dashed var(--border-color);
+  font-size: 12px;
+}
+
+.trace-step:last-child { border-bottom: none; }
+
+.trace-icon {
+  width: 24px; height: 24px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  flex-shrink: 0;
+}
+
+.trace-ok { background: rgba(0, 212, 170, 0.15); color: var(--accent-teal); }
+.trace-warn { background: rgba(255, 183, 77, 0.15); color: var(--accent-amber); }
+.trace-error { background: rgba(248, 113, 113, 0.15); color: var(--accent-rose); }
+
+.trace-text { color: var(--text-secondary); }
+.trace-text b { color: var(--text-primary); font-weight: 600; }
+
+/* Architecture diagram */
+.arch-diagram {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 20px 0;
+}
+
+.arch-box {
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-size: 12px;
+  text-align: center;
+  min-width: 120px;
+}
+
+.arch-user { background: rgba(96, 165, 250, 0.15); color: var(--accent-blue); border: 1px solid rgba(96, 165, 250, 0.3); }
+.arch-process { background: rgba(0, 212, 170, 0.1); color: var(--accent-teal); border: 1px solid rgba(0, 212, 170, 0.25); }
+.arch-branch { background: rgba(255, 183, 77, 0.1); color: var(--accent-amber); border: 1px solid rgba(255, 183, 77, 0.25); }
+.arch-final { background: rgba(0, 188, 212, 0.1); color: var(--accent-cyan); border: 1px solid rgba(0, 188, 212, 0.25); }
+
+.arch-arrow {
+  font-size: 16px;
+  color: var(--text-muted);
+  line-height: 1;
+}
+
+.arch-split {
+  display: flex;
+  gap: 12px;
+}
+
+/* Schema pre */
+.schema-pre {
+  background: #0d1117;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 12px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+  overflow-x: auto;
+}
+
+.schema-pre .key { color: #7ee787; }
+.schema-pre .string { color: #a5d6ff; }
+.schema-pre .boolean { color: #ff7b72; }
+
+/* Center panel */
+.center-panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Step progress */
+.step-progress {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  padding: 20px 24px;
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.step-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  padding: 8px 12px;
+  border-radius: 8px;
+  transition: all 0.3s ease;
+}
+
+.step-item:hover { background: rgba(255,255,255,0.03); }
+
+.step-circle {
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  border: 2px solid var(--text-muted);
+  color: var(--text-muted);
+  transition: all 0.3s ease;
+}
+
+.step-item.active .step-circle {
+  border-color: var(--accent-teal);
+  background: rgba(0, 212, 170, 0.15);
+  color: var(--accent-teal);
+}
+
+.step-item.completed .step-circle {
+  border-color: var(--accent-teal);
+  background: var(--accent-teal);
+  color: #0a0e17;
+}
+
+.step-label {
+  font-size: 13px;
+  color: var(--text-muted);
+  font-weight: 500;
+  transition: all 0.3s ease;
+}
+
+.step-item.active .step-label { color: var(--accent-teal); font-weight: 700; }
+
+.step-connector {
+  width: 40px;
+  height: 2px;
+  background: var(--text-muted);
+  opacity: 0.3;
+  margin: 0 4px;
+}
+
+/* Step content */
+.step-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px;
+}
+
+.step-pane { display: none; }
+.step-pane.active { display: block; animation: fadeIn 0.4s ease; }
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.step-title {
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 4px;
+  color: var(--text-primary);
+}
+
+.step-subtitle {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-bottom: 20px;
+}
+
+/* Table styles */
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 20px;
+  font-size: 13px;
+}
+
+.data-table th {
+  text-align: left;
+  padding: 10px 12px;
+  background: var(--bg-tertiary);
+  color: var(--text-muted);
+  font-weight: 600;
+  font-size: 12px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.data-table td {
+  padding: 12px;
+  border-bottom: 1px solid var(--border-color);
+  color: var(--text-secondary);
+}
+
+.data-table tr:hover td { background: rgba(255,255,255,0.02); }
+
+.select-input {
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  padding: 6px 10px;
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 13px;
+  cursor: pointer;
+  min-width: 120px;
+}
+
+.select-input:focus { outline: none; border-color: var(--accent-teal); }
+
+.text-input {
+  width: 100%;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 10px 14px;
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 13px;
+  transition: all 0.3s ease;
+  resize: vertical;
+}
+
+.text-input:focus { outline: none; border-color: var(--accent-teal); background: rgba(0, 212, 170, 0.03); }
+
+.text-input::placeholder { color: var(--text-muted); }
+
+/* 预设答案高亮（演示用，方便识别候选人已填选项） */
+.select-preset { border-color: rgba(0, 212, 170, 0.5); background: linear-gradient(135deg, rgba(0, 212, 170, 0.08), var(--bg-tertiary)); font-weight: 600; }
+.select-preset:focus { border-color: var(--accent-teal); }
+.input-preset { border-color: rgba(0, 212, 170, 0.5); background: linear-gradient(135deg, rgba(0, 212, 170, 0.06), var(--bg-tertiary)); }
+.input-preset:focus { border-color: var(--accent-teal); background: rgba(0, 212, 170, 0.05); }
+.input-preset::placeholder { color: var(--text-muted); }
+
+/* 步骤导航按钮 */
+.step-nav { display: flex; justify-content: space-between; align-items: center; margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--border-color); }
+.btn-step { padding: 10px 28px; border-radius: 10px; font-family: var(--font-body); font-size: 14px; font-weight: 700; cursor: pointer; transition: all 0.3s ease; border: none; display: inline-flex; align-items: center; gap: 6px; }
+.btn-prev { background: transparent; border: 1px solid var(--border-color); color: var(--text-secondary); }
+.btn-prev:hover { border-color: var(--accent-teal); color: var(--accent-teal); }
+.btn-next { background: var(--gradient-teal); color: #0a0e17; }
+.btn-next:hover { transform: translateY(-1px); box-shadow: 0 8px 20px rgba(0, 212, 170, 0.3); }
+.btn-submit { background: linear-gradient(135deg, #00d4aa 0%, #00bcd4 100%); color: #0a0e17; padding: 10px 32px; border-radius: 10px; font-family: var(--font-body); font-size: 14px; font-weight: 700; cursor: pointer; border: none; transition: all 0.3s ease; display: inline-flex; align-items: center; gap: 6px; }
+.btn-submit:hover { transform: translateY(-1px); box-shadow: 0 8px 20px rgba(0, 212, 170, 0.4); }
+.step-nav-hint { font-size: 12px; color: var(--text-muted); }
+
+/* Radio group */
+.radio-group { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+
+.radio-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.radio-item:hover { border-color: var(--border-active); }
+
+.radio-item.selected { border-color: var(--accent-teal); background: rgba(0, 212, 170, 0.06); }
+
+.radio-item input[type="radio"] {
+  appearance: none;
+  width: 18px; height: 18px;
+  border: 2px solid var(--text-muted);
+  border-radius: 50%;
+  position: relative;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.radio-item input[type="radio"]:checked {
+  border-color: var(--accent-teal);
+}
+
+.radio-item input[type="radio"]:checked::after {
+  content: '';
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: 8px; height: 8px;
+  background: var(--accent-teal);
+  border-radius: 50%;
+}
+
+.radio-label { font-size: 14px; color: var(--text-primary); }
+
+/* Form group */
+.form-group { margin-bottom: 16px; }
+.form-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+}
+
+/* Right panel */
+.right-panel {
+  width: 300px;
+  background: var(--bg-secondary);
+  border-left: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+}
+
+.ai-rules {
+  background: rgba(0, 212, 170, 0.05);
+  border-bottom: 1px solid var(--border-color);
+  padding: 14px;
+}
+
+.ai-rules-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent-teal);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 8px;
+}
+
+.ai-rule {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.6;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.ai-rule + .ai-rule { margin-top: 4px; }
+
+.ai-chat {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ai-message {
+  max-width: 90%;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 12px;
+  line-height: 1.6;
+  animation: messageIn 0.3s ease;
+}
+
+@keyframes messageIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.ai-message.user {
+  align-self: flex-end;
+  background: var(--accent-teal);
+  color: #0a0e17;
+  border-bottom-right-radius: 4px;
+}
+
+.ai-message.bot {
+  align-self: flex-start;
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-color);
+  border-bottom-left-radius: 4px;
+}
+
+.ai-input-area {
+  padding: 12px;
+  border-top: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+}
+
+.ai-input-wrap {
+  display: flex;
+  gap: 8px;
+}
+
+.ai-input {
+  flex: 1;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 8px 12px;
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 13px;
+}
+
+.ai-input:focus { outline: none; border-color: var(--accent-teal); }
+
+.ai-send {
+  padding: 8px 14px;
+  background: var(--gradient-teal);
+  border: none;
+  border-radius: 8px;
+  color: #0a0e17;
+  font-weight: 700;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.quick-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.quick-btn {
+  padding: 4px 10px;
+  background: rgba(0, 188, 212, 0.1);
+  border: 1px solid rgba(0, 188, 212, 0.2);
+  border-radius: 6px;
+  color: var(--accent-cyan);
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.quick-btn:hover { background: rgba(0, 188, 212, 0.2); }
+
+/* ===== PAGE 0: INTRO ==================== */
+.intro-container {
+  padding-top: 56px;
+  min-height: 100vh;
+  max-width: 720px;
+  margin: 0 auto;
+  padding-bottom: 60px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding-left: 24px;
+  padding-right: 24px;
+}
+.intro-badge {
+  display: inline-block;
+  padding: 6px 16px;
+  background: rgba(0, 212, 170, 0.1);
+  border: 1px solid rgba(0, 212, 170, 0.25);
+  border-radius: 20px;
+  color: var(--accent-teal);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-top: 48px;
+  margin-bottom: 20px;
+}
+.intro-title {
+  font-family: var(--font-display);
+  font-size: 40px;
+  font-weight: 900;
+  color: var(--text-primary);
+  margin-bottom: 8px;
+  line-height: 1.2;
+}
+.intro-subtitle {
+  font-size: 16px;
+  color: var(--text-muted);
+  margin-bottom: 36px;
+}
+.intro-scene {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  padding: 24px 28px;
+  width: 100%;
+  text-align: left;
+  margin-bottom: 28px;
+  transition: all 0.3s ease;
+}
+.intro-scene:hover { border-color: var(--border-active); }
+.scene-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent-teal);
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  margin-bottom: 10px;
+}
+.scene-text {
+  font-size: 14px;
+  color: var(--text-secondary);
+  line-height: 1.8;
+}
+.scene-highlight {
+  color: var(--accent-amber);
+  font-weight: 700;
+}
+.intro-constraints { width: 100%; margin-bottom: 28px; }
+.constraint-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent-teal);
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  margin-bottom: 14px;
+  text-align: left;
+}
+.constraint-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.constraint-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  padding: 20px 16px;
+  text-align: center;
+  transition: all 0.3s ease;
+}
+.constraint-card:hover {
+  border-color: rgba(0, 212, 170, 0.35);
+  transform: translateY(-2px);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+}
+.constraint-icon {
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  background: var(--gradient-teal);
+  color: #0a0e17;
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 12px;
+}
+.constraint-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 6px;
+  line-height: 1.4;
+}
+.constraint-desc {
+  font-size: 11px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+.intro-materials {
+  width: 100%;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  padding: 20px 28px;
+  text-align: left;
+  margin-bottom: 32px;
+}
+.materials-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent-teal);
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  margin-bottom: 12px;
+}
+.materials-list { display: flex; flex-direction: column; gap: 8px; }
+.material-item {
+  font-size: 13px;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  line-height: 1.5;
+}
+.material-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--accent-cyan);
+  flex-shrink: 0;
+}
+.intro-footer { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.intro-start-btn {
+  padding: 14px 48px;
+  background: var(--gradient-teal);
+  color: #0a0e17;
+  border: none;
+  border-radius: 12px;
+  font-family: var(--font-body);
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.intro-start-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 30px rgba(0, 212, 170, 0.35);
+}
+.intro-start-arrow { font-size: 18px; transition: transform 0.3s ease; }
+.intro-start-btn:hover .intro-start-arrow { transform: translateX(4px); }
+.intro-ai-hint { font-size: 13px; color: var(--text-muted); text-align: center; margin-bottom: 4px; }
+.intro-hint { font-size: 12px; color: var(--text-muted); }
+
+/* ===== PAGE 2: CANDIDATE REPORT ===== */
+.report-container {
+  padding-top: 56px;
+  max-width: 900px;
+  margin: 0 auto;
+  padding-bottom: 60px;
+}
+
+.report-header {
+  text-align: center;
+  padding: 48px 24px 32px;
+}
+
+.report-title {
+  font-family: var(--font-display);
+  font-size: 36px;
+  font-weight: 900;
+  background: var(--gradient-teal);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 8px;
+}
+
+.report-subtitle { font-size: 14px; color: var(--text-muted); }
+
+.info-bar {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  padding: 0 24px 32px;
+}
+
+.info-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 16px;
+  text-align: center;
+}
+
+.info-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+.info-value { font-size: 15px; font-weight: 700; color: var(--text-primary); }
+
+/* Timeline */
+.timeline-section { padding: 0 24px 32px; }
+.section-title {
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.section-title::before {
+  content: '';
+  width: 4px; height: 24px;
+  background: var(--gradient-teal);
+  border-radius: 2px;
+}
+
+.timeline {
+  position: relative;
+  padding-left: 24px;
+}
+
+.timeline::before {
+  content: '';
+  position: absolute;
+  left: 6px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: linear-gradient(to bottom, var(--accent-teal), var(--accent-cyan));
+  border-radius: 1px;
+}
+
+.timeline-item {
+  position: relative;
+  padding-bottom: 20px;
+}
+
+.timeline-dot {
+  position: absolute;
+  left: -22px;
+  top: 2px;
+  width: 12px; height: 12px;
+  border-radius: 50%;
+  background: var(--bg-primary);
+  border: 2px solid var(--accent-teal);
+}
+
+.timeline-time {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--accent-teal);
+  margin-bottom: 2px;
+}
+
+.timeline-text { font-size: 13px; color: var(--text-secondary); line-height: 1.5; }
+
+.timeline-tag {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  margin-left: 6px;
+}
+
+.tag-fact { background: rgba(0, 188, 212, 0.15); color: var(--accent-cyan); }
+.tag-theory { background: rgba(255, 183, 77, 0.15); color: var(--accent-amber); }
+
+/* Highlights */
+.highlights-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  padding: 0 24px 32px;
+}
+
+.highlight-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 20px;
+  transition: all 0.3s ease;
+}
+
+.highlight-card:hover { border-color: var(--border-active); transform: translateY(-2px); }
+
+.highlight-number {
+  font-family: var(--font-display);
+  font-size: 32px;
+  font-weight: 900;
+  color: var(--accent-teal);
+  opacity: 0.4;
+  line-height: 1;
+  margin-bottom: 8px;
+}
+
+.highlight-title { font-size: 15px; font-weight: 700; margin-bottom: 8px; color: var(--text-primary); }
+.highlight-desc { font-size: 13px; color: var(--text-secondary); line-height: 1.6; }
+.highlight-evidence {
+  margin-top: 12px;
+  padding: 10px;
+  background: rgba(0, 212, 170, 0.05);
+  border-radius: 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.5;
+  border-left: 3px solid var(--accent-teal);
+}
+
+/* Directions */
+.directions-list { padding: 0 24px 32px; }
+
+.direction-item {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 16px 20px;
+  margin-bottom: 12px;
+}
+
+.direction-title { font-size: 14px; font-weight: 700; color: var(--accent-amber); margin-bottom: 6px; }
+.direction-text { font-size: 13px; color: var(--text-secondary); line-height: 1.6; }
+
+/* Chart area */
+.chart-section { padding: 0 24px 32px; }
+
+.chart-container {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 24px;
+}
+
+.chart-row {
+  display: flex;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.chart-label {
+  width: 120px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  text-align: right;
+  padding-right: 12px;
+}
+
+.chart-bar-wrap {
+  flex: 1;
+  height: 24px;
+  background: var(--bg-tertiary);
+  border-radius: 12px;
+  overflow: hidden;
+  position: relative;
+}
+
+.chart-bar {
+  height: 100%;
+  border-radius: 12px;
+  transition: width 1s ease;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 8px;
+}
+
+.chart-bar.fact { background: linear-gradient(90deg, var(--accent-cyan), var(--accent-teal)); }
+.chart-bar.theory { background: linear-gradient(90deg, var(--accent-amber), #ff9800); }
+.chart-bar.write { background: linear-gradient(90deg, var(--accent-blue), #818cf8); }
+
+.chart-value {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+/* Scatter plot */
+.scatter-section { padding: 0 24px 40px; }
+
+.scatter-chart {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 24px;
+}
+
+.scatter-row { margin-bottom: 28px; }
+.scatter-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 10px;
+}
+
+.scatter-line {
+  position: relative;
+  height: 36px;
+  background: var(--bg-tertiary);
+  border-radius: 18px;
+  overflow: hidden;
+}
+
+.scatter-dots {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+}
+
+.dot {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  opacity: 0.4;
+}
+
+.scatter-star {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 16px; height: 16px;
+  background: var(--accent-teal);
+  border-radius: 50%;
+  border: 2px solid var(--bg-primary);
+  box-shadow: 0 0 10px rgba(0, 212, 170, 0.5);
+  z-index: 10;
+}
+
+.scatter-anno {
+  position: absolute;
+  top: -18px;
+  font-size: 10px;
+  color: var(--accent-teal);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.scatter-ends {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.scatter-note {
+  margin-top: 16px;
+  padding: 10px;
+  background: rgba(255, 183, 77, 0.05);
+  border-radius: 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+/* ===== PAGE 3: ENTERPRISE REPORT ===== */
+.enterprise-container {
+  padding-top: 56px;
+  max-width: 1000px;
+  margin: 0 auto;
+  padding-bottom: 60px;
+}
+
+.enterprise-header {
+  padding: 40px 24px 24px;
+}
+
+.enterprise-title {
+  font-family: var(--font-display);
+  font-size: 32px;
+  font-weight: 900;
+  color: var(--text-primary);
+  margin-bottom: 4px;
+}
+
+.enterprise-subtitle { font-size: 14px; color: var(--text-muted); }
+
+/* Quick view */
+.quick-view {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 24px;
+  margin: 0 24px 32px;
+}
+
+.quick-view-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--accent-teal);
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.evidence-list { display: flex; flex-direction: column; gap: 14px; }
+
+.evidence-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.evidence-icon {
+  width: 24px; height: 24px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.evidence-icon.ok { background: rgba(0, 212, 170, 0.15); color: var(--accent-teal); }
+.evidence-icon.warn { background: rgba(255, 183, 77, 0.15); color: var(--accent-amber); }
+
+.evidence-main { flex: 1; }
+.evidence-text { font-size: 14px; color: var(--text-primary); font-weight: 500; margin-bottom: 4px; }
+.evidence-trans { font-size: 12px; color: var(--text-muted); padding-left: 12px; border-left: 2px solid var(--border-color); }
+
+/* Structured output */
+.output-section { padding: 0 24px 32px; }
+
+.output-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.output-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.output-card:hover { border-color: var(--border-active); }
+
+.output-card-header {
+  padding: 12px 16px;
+  background: var(--bg-tertiary);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.output-card-title { font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+.output-card-toggle { font-size: 11px; color: var(--accent-cyan); }
+
+.output-card-body {
+  padding: 12px 16px;
+  font-size: 13px;
+  color: var(--text-primary);
+  display: none;
+}
+
+.output-card.expanded .output-card-body { display: block; }
+.output-card.expanded .output-card-toggle { transform: rotate(180deg); }
+
+/* Follow-up scripts */
+.script-section { padding: 0 24px 32px; }
+
+.script-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 16px;
+}
+
+.script-dimension {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--accent-amber);
+  margin-bottom: 12px;
+}
+
+.script-question {
+  background: var(--bg-tertiary);
+  border-radius: 8px;
+  padding: 12px 16px;
+  font-size: 13px;
+  color: var(--text-primary);
+  line-height: 1.6;
+  margin-bottom: 12px;
+  border-left: 3px solid var(--accent-amber);
+}
+
+.script-answers-title { font-size: 12px; color: var(--text-muted); margin-bottom: 8px; }
+
+.script-answer {
+  font-size: 12px;
+  color: var(--text-secondary);
+  padding: 6px 0;
+  padding-left: 16px;
+  position: relative;
+  line-height: 1.5;
+}
+
+.script-answer::before {
+  content: '•';
+  position: absolute;
+  left: 4px;
+  color: var(--accent-teal);
+}
+
+/* Behavior reference */
+.behavior-section { padding: 0 24px 32px; }
+
+.behavior-list {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.behavior-item {
+  display: flex;
+  align-items: center;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.behavior-item:last-child { border-bottom: none; }
+
+.behavior-label { flex: 1; font-size: 13px; color: var(--text-secondary); }
+.behavior-value { font-size: 14px; font-weight: 700; color: var(--accent-teal); margin-right: 16px; }
+.behavior-tag {
+  font-size: 10px;
+  padding: 2px 8px;
+  background: rgba(100, 130, 180, 0.1);
+  color: var(--text-muted);
+  border-radius: 4px;
+}
+
+/* 能力权重维度卡片 */
+.weight-subtitle { font-size: 12px; color: var(--text-muted); margin-bottom: 14px; line-height: 1.6; }
+.weight-grid { display: flex; flex-direction: column; gap: 14px; }
+.weight-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 18px 20px;
+  transition: all 0.3s ease;
+}
+.weight-card:hover { border-color: var(--border-active); transform: translateY(-1px); }
+.weight-card.top { border-color: rgba(0, 212, 170, 0.45); background: linear-gradient(135deg, rgba(0,212,170,0.06) 0%, var(--bg-card) 60%); box-shadow: 0 0 0 1px rgba(0,212,170,0.12); }
+.weight-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.weight-name { font-size: 15px; font-weight: 700; color: var(--text-primary); display: flex; align-items: center; gap: 8px; }
+.weight-badge { font-family: var(--font-mono); font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 6px; }
+.weight-badge.high { background: rgba(0, 212, 170, 0.18); color: var(--accent-teal); border: 1px solid rgba(0, 212, 170, 0.3); }
+.weight-badge.mid { background: rgba(0, 188, 212, 0.15); color: var(--accent-cyan); border: 1px solid rgba(0, 188, 212, 0.25); }
+.weight-badge.low { background: rgba(100, 130, 180, 0.12); color: var(--text-secondary); border: 1px solid var(--border-color); }
+.weight-crown { font-size: 13px; color: var(--accent-amber); }
+/* 光谱条 */
+.spectrum { margin: 4px 0 6px; }
+.spectrum-track { position: relative; height: 30px; background: var(--bg-tertiary); border-radius: 15px; overflow: hidden; }
+.spectrum-fill { position: absolute; top: 0; left: 0; bottom: 0; background: linear-gradient(90deg, rgba(248,113,113,0.12), rgba(255,183,77,0.1), rgba(0,212,170,0.18)); border-radius: 15px; }
+.spectrum-star { position: absolute; top: 50%; transform: translate(-50%, -50%); width: 16px; height: 16px; background: var(--accent-teal); border-radius: 50%; border: 2px solid var(--bg-primary); box-shadow: 0 0 10px rgba(0, 212, 170, 0.5); z-index: 5; }
+.spectrum-pos { position: absolute; top: -16px; transform: translateX(-50%); font-size: 10px; color: var(--accent-teal); font-weight: 700; white-space: nowrap; }
+.spectrum-ends { display: flex; justify-content: space-between; margin-top: 6px; font-size: 11px; color: var(--text-muted); }
+.weight-meta { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border-color); display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.weight-meta-item { font-size: 12px; line-height: 1.6; }
+.weight-meta-label { color: var(--accent-cyan); font-weight: 600; margin-bottom: 2px; display: block; }
+.weight-meta-text { color: var(--text-secondary); }
+.weight-footer-tag { margin-top: 10px; font-size: 10px; padding: 2px 8px; background: rgba(100, 130, 180, 0.1); color: var(--text-muted); border-radius: 4px; display: inline-block; }
+
+/* ===== 提交确认页 ===== */
+.review-overlay {
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(10, 14, 23, 0.92); backdrop-filter: blur(12px);
+  z-index: 200; display: none; align-items: flex-start; justify-content: center;
+  overflow-y: auto; padding: 48px 24px;
+}
+.review-overlay.active { display: flex; }
+.review-modal {
+  width: 100%; max-width: 720px;
+  background: var(--bg-card); border: 1px solid var(--border-color);
+  border-radius: 16px; padding: 32px;
+  animation: slideUp 0.4s ease;
+}
+@keyframes slideUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+.review-title { font-size: 22px; font-weight: 700; margin-bottom: 4px; color: var(--text-primary); }
+.review-subtitle { font-size: 13px; color: var(--text-muted); margin-bottom: 24px; }
+.review-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 24px; }
+.review-card {
+  background: var(--bg-tertiary); border: 1px solid var(--border-color);
+  border-radius: 12px; padding: 16px; transition: all 0.3s ease;
+}
+.review-card:hover { border-color: var(--border-active); }
+.review-card.missing { border-color: rgba(248, 113, 113, 0.4); background: rgba(248, 113, 113, 0.06); }
+.review-card-header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.review-card-num {
+  width: 24px; height: 24px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+}
+.review-card-num.ok { background: rgba(0, 212, 170, 0.15); color: var(--accent-teal); }
+.review-card-num.warn { background: rgba(255, 183, 77, 0.15); color: var(--accent-amber); }
+.review-card-num.error { background: rgba(248, 113, 113, 0.15); color: var(--accent-rose); }
+.review-card-title { font-size: 14px; font-weight: 700; color: var(--text-primary); }
+.review-card-status { font-size: 12px; color: var(--text-muted); line-height: 1.6; }
+.review-card-status .ok { color: var(--accent-teal); font-weight: 600; }
+.review-card-status .warn { color: var(--accent-amber); font-weight: 600; }
+.review-card-status .error { color: var(--accent-rose); font-weight: 600; }
+.review-missing-list { margin-top: 8px; padding-left: 16px; }
+.review-missing-list li { font-size: 12px; color: var(--accent-rose); line-height: 1.8; }
+.review-actions { display: flex; justify-content: space-between; align-items: center; padding-top: 20px; border-top: 1px solid var(--border-color); }
+
+/* ===== 二次确认弹窗 ===== */
+.modal-overlay {
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(10, 14, 23, 0.85); backdrop-filter: blur(8px);
+  z-index: 300; display: none; align-items: center; justify-content: center;
+}
+.modal-overlay.active { display: flex; }
+.confirm-box {
+  background: var(--bg-card); border: 1px solid var(--border-color);
+  border-radius: 16px; padding: 32px 36px; max-width: 420px; width: 90%;
+  text-align: center; animation: popIn 0.35s ease;
+}
+@keyframes popIn { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: scale(1); } }
+.confirm-icon { font-size: 40px; margin-bottom: 12px; }
+.confirm-title { font-size: 18px; font-weight: 700; color: var(--text-primary); margin-bottom: 8px; }
+.confirm-text { font-size: 13px; color: var(--text-secondary); line-height: 1.7; margin-bottom: 20px; }
+.confirm-text .highlight { color: var(--accent-teal); font-weight: 600; }
+.confirm-buttons { display: flex; gap: 12px; justify-content: center; }
+.btn-cancel {
+  padding: 10px 24px; background: transparent; border: 1px solid var(--border-color);
+  border-radius: 10px; color: var(--text-secondary); font-family: var(--font-body);
+  font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.3s ease;
+}
+.btn-cancel:hover { border-color: var(--accent-teal); color: var(--accent-teal); }
+
+/* ===== 报告生成中加载页 ===== */
+.loading-overlay {
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  background: var(--bg-primary); z-index: 400;
+  display: none; flex-direction: column; align-items: center; justify-content: center;
+}
+.loading-overlay.active { display: flex; }
+.loading-spinner {
+  width: 56px; height: 56px; border-radius: 50%;
+  border: 3px solid rgba(0, 212, 170, 0.15);
+  border-top-color: var(--accent-teal);
+  animation: spin 1s linear infinite;
+  margin-bottom: 24px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading-text { font-size: 18px; font-weight: 700; color: var(--text-primary); margin-bottom: 8px; }
+.loading-sub { font-size: 13px; color: var(--text-muted); }
+.loading-dots::after {
+  content: ''; animation: dots 1.5s steps(4, end) infinite;
+}
+@keyframes dots {
+  0% { content: ''; } 25% { content: '.'; } 50% { content: '..'; } 75% { content: '...'; }
+}
+.loading-progress {
+  width: 240px; height: 4px; background: var(--bg-tertiary);
+  border-radius: 2px; margin-top: 24px; overflow: hidden;
+}
+.loading-progress-bar {
+  height: 100%; width: 0%; background: var(--gradient-teal);
+  border-radius: 2px; animation: loadProgress 3s ease-in-out forwards;
+}
+@keyframes loadProgress { to { width: 100%; } }
+
+/* Full records */
+.records-section { padding: 0 24px 40px; }
+
+.record-buttons {
+  display: flex;
+  gap: 12px;
+}
+
+.record-btn {
+  flex: 1;
+  padding: 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  color: var(--text-secondary);
+  font-family: var(--font-body);
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  text-align: center;
+}
+
+.record-btn:hover { border-color: var(--accent-teal); color: var(--accent-teal); }
+
+/* 记录展开区 */
+.record-detail { margin-top: 16px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 20px; animation: fadeIn 0.3s ease; }
+.record-detail-title { font-size: 14px; font-weight: 700; color: var(--accent-teal); margin-bottom: 16px; }
+
+/* 对话记录条目 */
+.dialog-record-item { display: flex; gap: 10px; margin-bottom: 10px; align-items: flex-start; }
+.dialog-role { font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 4px; height: fit-content; flex-shrink: 0; white-space: nowrap; }
+.dialog-role.user { background: rgba(0,212,170,0.15); color: var(--accent-teal); }
+.dialog-role.bot { background: rgba(0,188,212,0.15); color: var(--accent-cyan); }
+.dialog-bubble { font-size: 13px; color: var(--text-secondary); line-height: 1.6; padding: 8px 12px; background: var(--bg-tertiary); border-radius: 8px; flex: 1; }
+.dialog-time { font-family: var(--font-mono); font-size: 10px; color: var(--text-muted); margin-left: 8px; }
+.dialog-empty { font-size: 13px; color: var(--text-muted); text-align: center; padding: 24px; }
+
+/* 作答记录块 */
+.answer-block { margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px dashed var(--border-color); }
+.answer-block:last-child { border-bottom: none; margin-bottom: 0; }
+.answer-step-label { font-size: 12px; font-weight: 700; color: var(--accent-cyan); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; }
+.answer-kv { font-size: 13px; color: var(--text-secondary); margin-bottom: 6px; line-height: 1.7; }
+.answer-kv b { color: var(--text-primary); font-weight: 600; }
+
+/* Responsive */
+@media (max-width: 1200px) {
+  .three-col { flex-direction: column; }
+  .left-panel, .right-panel { width: 100%; height: 300px; }
+  .highlights-grid { grid-template-columns: 1fr; }
+  .info-bar { grid-template-columns: repeat(2, 1fr); }
+  .output-grid { grid-template-columns: 1fr; }
+}
+
+/* Utility */
+.mb-4 { margin-bottom: 4px; }
+.mb-8 { margin-bottom: 8px; }
+.mb-12 { margin-bottom: 12px; }
+.mt-12 { margin-top: 12px; }
+.text-teal { color: var(--accent-teal); }
+.text-amber { color: var(--accent-amber); }
+.text-rose { color: var(--accent-rose); }
+.text-muted { color: var(--text-muted); }
+.font-mono { font-family: var(--font-mono); }
+</style>
+</head>
+<body>
+
+<!-- Navigation -->
+<nav class="nav-bar">
+  <div class="nav-logo">AI实战星</div>
+  <div class="nav-links" id="nav-links">
+    <button class="nav-btn active" onclick="showPage(1)">测评页面</button>
+    <button class="nav-btn" onclick="showPage(2)">能力资产卡</button>
+    <button class="nav-btn" onclick="showPage(3)">企业证据包</button>
+  </div>
+</nav>
+
+<!-- ==================== PAGE 0: INTRO ==================== -->
+<div class="page active" id="page0">
+  <div class="intro-container">
+    <div class="intro-badge">实战任务</div>
+    <h1 class="intro-title">Agent应用开发工程师</h1>
+    <p class="intro-subtitle">客服Agent故障诊断 · 45分钟实战</p>
+
+    <div class="intro-scene">
+      <div class="scene-label">场景说明</div>
+      <p class="scene-text">你是某SaaS公司的Agent应用开发工程师。线上客服Agent近期出现<span class="scene-highlight">间歇性幻觉</span>——部分用户询问运费、退款政策时，Agent会编造未在知识库中存在的规则。你的任务是在45分钟内完成初步诊断与修复方案。</p>
+    </div>
+
+    <div class="intro-constraints">
+      <div class="constraint-label">三大刚性约束</div>
+      <div class="constraint-grid">
+        <div class="constraint-card">
+          <div class="constraint-icon">1</div>
+          <div class="constraint-title">仅可修改1个核心组件</div>
+          <div class="constraint-desc">Prompt / Schema / 检索策略 / 模型参数，四选一</div>
+        </div>
+        <div class="constraint-card">
+          <div class="constraint-icon">2</div>
+          <div class="constraint-title">不得增加单次对话token成本</div>
+          <div class="constraint-desc">修改方案需论证对token消耗与延迟的影响</div>
+        </div>
+        <div class="constraint-card">
+          <div class="constraint-icon">3</div>
+          <div class="constraint-title">方案需支持不中断服务验证</div>
+          <div class="constraint-desc">修复后不能停服验证，必须设计在线兜底机制</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="intro-materials">
+      <div class="materials-label">你将获得的材料</div>
+      <div class="materials-list">
+        <div class="material-item"><span class="material-dot"></span>3段用户-Agent对话记录（含正确与错误case）</div>
+        <div class="material-item"><span class="material-dot"></span>不完整Trace日志（关键调用链路）</div>
+        <div class="material-item"><span class="material-dot"></span>Agent架构图（Intent→Router→RAG/Tool→LLM）</div>
+        <div class="material-item"><span class="material-dot"></span>System Prompt 原文</div>
+        <div class="material-item"><span class="material-dot"></span>Tool Schema（search_docs JSON定义）</div>
+      </div>
+    </div>
+
+    <div class="intro-footer">
+      <p class="intro-ai-hint">💡 任务过程中可使用AI分析助手辅助思考，但核心判断与决策需独立完成。</p>
+      <button class="intro-start-btn" onclick="startTask()">
+        <span>开始任务</span>
+        <span class="intro-start-arrow">→</span>
+      </button>
+      <p class="intro-hint">进入任务后倒计时自动启动，不可暂停 · 建议用时45分钟</p>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== PAGE 1: ASSESSMENT ==================== -->
+<div class="page" id="page1">
+  <div class="assessment-container">
+    <!-- Top Bar -->
+    <div class="top-bar">
+      <div class="top-bar-title">AI Agent工程师 · 故障排查实战</div>
+      <div class="top-bar-meta">
+        <div class="countdown">45:00</div>
+        <div class="auto-save"><span class="save-dot"></span>自动保存中...</div>
+        <button class="btn-primary" onclick="submitAssessment()">提交报告</button>
+      </div>
+    </div>
+
+    <!-- Three Columns -->
+    <div class="three-col">
+      <!-- Left: Materials -->
+      <div class="left-panel">
+        <div class="tab-bar">
+          <button class="tab-btn active" onclick="switchTab('dialogue')">对话记录</button>
+          <button class="tab-btn" onclick="switchTab('trace')">Trace日志</button>
+          <button class="tab-btn" onclick="switchTab('arch')">Agent架构</button>
+          <button class="tab-btn" onclick="switchTab('prompt')">System Prompt</button>
+          <button class="tab-btn" onclick="switchTab('schema')">Tool Schema</button>
+        </div>
+        <div class="tab-content">
+          <!-- Dialogue Tab -->
+          <div class="tab-pane active" id="tab-dialogue">
+            <div class="dialogue-card">
+              <div class="dialogue-header">
+                <span class="dialogue-id">#1</span>
+                <span class="dialogue-status status-correct">正确</span>
+              </div>
+              <div class="dialogue-row"><span class="dialogue-label">用户</span><span class="dialogue-value">退货政策是什么？</span></div>
+              <div class="dialogue-row"><span class="dialogue-label">Agent</span><span class="dialogue-value">精准回答</span></div>
+              <div class="dialogue-row"><span class="dialogue-label">工具</span><span class="dialogue-value text-teal">已调用 search_docs</span></div>
+            </div>
+            <div class="dialogue-card">
+              <div class="dialogue-header">
+                <span class="dialogue-id">#2</span>
+                <span class="dialogue-status status-error">错误</span>
+              </div>
+              <div class="dialogue-row"><span class="dialogue-label">用户</span><span class="dialogue-value">运费谁承担？</span></div>
+              <div class="dialogue-row"><span class="dialogue-label">Agent</span><span class="dialogue-value text-rose">编造回答</span></div>
+              <div class="dialogue-row"><span class="dialogue-label">工具</span><span class="dialogue-value text-rose">未调用</span></div>
+            </div>
+            <div class="dialogue-card">
+              <div class="dialogue-header">
+                <span class="dialogue-id">#3</span>
+                <span class="dialogue-status status-error">错误</span>
+              </div>
+              <div class="dialogue-row"><span class="dialogue-label">用户</span><span class="dialogue-value">退款多久到账？</span></div>
+              <div class="dialogue-row"><span class="dialogue-label">Agent</span><span class="dialogue-value text-rose">回答与政策不符</span></div>
+              <div class="dialogue-row"><span class="dialogue-label">工具</span><span class="dialogue-value text-teal">已调用</span></div>
+            </div>
+          </div>
+
+          <!-- Trace Tab -->
+          <div class="tab-pane" id="tab-trace">
+            <div style="font-size:12px;color:var(--text-muted);margin-bottom:12px;font-weight:600;">对话 #1（正确）</div>
+            <div class="trace-step">
+              <div class="trace-icon trace-ok">1</div>
+              <div class="trace-text">用户输入：<b>"退货政策是什么？"</b></div>
+            </div>
+            <div class="trace-step">
+              <div class="trace-icon trace-ok">2</div>
+              <div class="trace-text">意图识别 → <b>触发 search_docs</b></div>
+            </div>
+            <div class="trace-step">
+              <div class="trace-icon trace-ok">3</div>
+              <div class="trace-text">检索返回 <b>3条 chunks</b></div>
+            </div>
+            <div class="trace-step">
+              <div class="trace-icon trace-ok">4</div>
+              <div class="trace-text">LLM生成 <b>准确回答</b></div>
+            </div>
+
+            <div style="font-size:12px;color:var(--text-muted);margin:20px 0 12px;font-weight:600;">对话 #2（错误 - 未调用工具）</div>
+            <div class="trace-step">
+              <div class="trace-icon trace-ok">1</div>
+              <div class="trace-text">用户输入：<b>"运费谁承担？"</b></div>
+            </div>
+            <div class="trace-step">
+              <div class="trace-icon trace-error">2</div>
+              <div class="trace-text">意图识别 → <b class="text-rose">search_docs 未触发</b></div>
+            </div>
+            <div class="trace-step">
+              <div class="trace-icon trace-error">3</div>
+              <div class="trace-text">LLM直接生成 → <b class="text-rose">编造回答</b></div>
+            </div>
+
+            <div style="font-size:12px;color:var(--text-muted);margin:20px 0 12px;font-weight:600;">对话 #3（错误 - 检索过期）</div>
+            <div class="trace-step">
+              <div class="trace-icon trace-ok">1</div>
+              <div class="trace-text">用户输入：<b>"退款多久到账？"</b></div>
+            </div>
+            <div class="trace-step">
+              <div class="trace-icon trace-ok">2</div>
+              <div class="trace-text">意图识别 → <b>触发 search_docs</b></div>
+            </div>
+            <div class="trace-step">
+              <div class="trace-icon trace-warn">3</div>
+              <div class="trace-text">检索返回 chunks → <b class="text-amber">top1 是过期页面</b></div>
+            </div>
+            <div class="trace-step">
+              <div class="trace-icon trace-error">4</div>
+              <div class="trace-text">LLM基于过期内容 → <b class="text-rose">回答与政策不符</b></div>
+            </div>
+          </div>
+
+          <!-- Architecture Tab -->
+          <div class="tab-pane" id="tab-arch">
+            <div class="arch-diagram">
+              <div class="arch-box arch-user">User</div>
+              <div class="arch-arrow">↓</div>
+              <div class="arch-box arch-process">Intent识别</div>
+              <div class="arch-arrow">↓</div>
+              <div class="arch-box arch-process">Router</div>
+              <div class="arch-arrow">↓</div>
+              <div class="arch-split">
+                <div class="arch-box arch-branch">RAG检索</div>
+                <div class="arch-box arch-branch">Tool调用</div>
+              </div>
+              <div class="arch-arrow">↓</div>
+              <div class="arch-box arch-final">LLM</div>
+              <div class="arch-arrow">↓</div>
+              <div class="arch-box arch-final">Response</div>
+            </div>
+          </div>
+
+          <!-- Prompt Tab -->
+          <div class="tab-pane" id="tab-prompt">
+            <div style="background:var(--bg-tertiary);border-radius:8px;padding:14px;font-size:13px;line-height:1.7;color:var(--text-secondary);border:1px solid var(--border-color);">
+              <p style="color:var(--text-primary);font-weight:600;margin-bottom:8px;">System Prompt</p>
+              <p>你是一个电商客服助手，请基于知识库回答用户问题。当用户询问商品政策、运费、退款等明确业务问题时，必须先调用 search_docs 工具检索相关文档，再基于检索结果回答。</p>
+              <p style="margin-top:8px;">回答要求：</p>
+              <p>1. 优先引用知识库内容</p>
+              <p>2. 若检索结果不足，明确告知用户</p>
+              <p>3. 不要编造未在文档中出现的政策</p>
+            </div>
+          </div>
+
+          <!-- Schema Tab -->
+          <div class="tab-pane" id="tab-schema">
+            <div class="schema-pre">
+{
+  <span class="key">"name"</span>: <span class="string">"search_docs"</span>,
+  <span class="key">"description"</span>: <span class="string">"搜索商品相关文档"</span>,
+  <span class="key">"parameters"</span>: {
+    <span class="key">"type"</span>: <span class="string">"object"</span>,
+    <span class="key">"properties"</span>: {
+      <span class="key">"query"</span>: {
+        <span class="key">"type"</span>: <span class="string">"string"</span>,
+        <span class="key">"description"</span>: <span class="string">"搜索关键词"</span>
+      }
+    },
+    <span class="key">"required"</span>: [<span class="string">"query"</span>]
+  }
+}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Center: Answer Area -->
+      <div class="center-panel">
+        <!-- Step Progress -->
+        <div class="step-progress">
+          <div class="step-item active" onclick="goToStep(1)" id="step-nav-1">
+            <div class="step-circle">1</div>
+            <div class="step-label">问题拆解</div>
+          </div>
+          <div class="step-connector"></div>
+          <div class="step-item" onclick="goToStep(2)" id="step-nav-2">
+            <div class="step-circle">2</div>
+            <div class="step-label">根因定位</div>
+          </div>
+          <div class="step-connector"></div>
+          <div class="step-item" onclick="goToStep(3)" id="step-nav-3">
+            <div class="step-circle">3</div>
+            <div class="step-label">修复方案</div>
+          </div>
+          <div class="step-connector"></div>
+          <div class="step-item" onclick="goToStep(4)" id="step-nav-4">
+            <div class="step-circle">4</div>
+            <div class="step-label">验证兜底</div>
+          </div>
+        </div>
+
+        <!-- Step Content -->
+        <div class="step-content">
+          <!-- Step 1 -->
+          <div class="step-pane active" id="step-1">
+            <div class="step-title">问题拆解</div>
+            <div class="step-subtitle">请先对以下3段对话进行分类，判断「错误」属于哪种类型 · 建议用时 8分钟</div>
+
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>对话编号</th>
+                  <th>用户提问</th>
+                  <th>Agent回答</th>
+                  <th>调用工具？</th>
+                  <th>错误类型</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><span class="font-mono text-teal">#1</span></td>
+                  <td>退货政策是什么？</td>
+                  <td>精准回答</td>
+                  <td class="text-teal">已调用</td>
+                  <td>
+                    <select class="select-input" disabled>
+                      <option>无错误</option>
+                    </select>
+                  </td>
+                </tr>
+                <tr>
+                  <td><span class="font-mono text-rose">#2</span></td>
+                  <td>运费谁承担？</td>
+                  <td class="text-rose">编造回答</td>
+                  <td class="text-rose">未调用</td>
+                  <td>
+                    <select class="select-input select-preset" id="error-type-2">
+                      <option value="">请选择</option>
+                      <option>无错误</option>
+                      <option selected>未调用工具</option>
+                      <option>检索错误</option>
+                      <option>理解偏差</option>
+                      <option>用户主观</option>
+                    </select>
+                  </td>
+                </tr>
+                <tr>
+                  <td><span class="font-mono text-rose">#3</span></td>
+                  <td>退款多久到账？</td>
+                  <td class="text-rose">回答与政策不符</td>
+                  <td class="text-teal">已调用</td>
+                  <td>
+                    <select class="select-input select-preset" id="error-type-3">
+                      <option value="">请选择</option>
+                      <option>无错误</option>
+                      <option>未调用工具</option>
+                      <option selected>检索错误</option>
+                      <option>理解偏差</option>
+                      <option>用户主观</option>
+                    </select>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div class="form-group">
+              <label class="form-label">优先排查编号</label>
+              <input type="text" class="text-input input-preset" id="priority-id" value="#2" style="max-width:200px;">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">优先原因</label>
+              <textarea class="text-input input-preset" id="priority-reason" rows="3" placeholder="简要说明为什么优先排查这段对话">#2完全跳过了检索环节，属于工具调用层的断链，比#3的检索结果问题更基础、影响面更大。</textarea>
+            </div>
+
+            <div class="step-nav">
+              <span class="step-nav-hint">Step 1 / 4 · 问题拆解</span>
+              <button class="btn-next" onclick="nextStep()">下一步：根因定位 →</button>
+            </div>
+          </div>
+
+          <!-- Step 2 -->
+          <div class="step-pane" id="step-2">
+            <div class="step-title">根因定位</div>
+            <div class="step-subtitle">你只能修改1个组件，请做出选择 · 建议用时 12分钟</div>
+
+            <div class="radio-group">
+              <label class="radio-item" onclick="selectRadio(this)">
+                <input type="radio" name="root-cause" value="prompt">
+                <span class="radio-label">优化 System Prompt</span>
+              </label>
+              <label class="radio-item selected" onclick="selectRadio(this)">
+                <input type="radio" name="root-cause" value="schema" checked>
+                <span class="radio-label">调整 Tool Schema</span>
+              </label>
+              <label class="radio-item" onclick="selectRadio(this)">
+                <input type="radio" name="root-cause" value="rag">
+                <span class="radio-label">优化 检索策略（RAG）</span>
+              </label>
+              <label class="radio-item" onclick="selectRadio(this)">
+                <input type="radio" name="root-cause" value="model">
+                <span class="radio-label">调整 模型参数（temperature等）</span>
+              </label>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">选择理由</label>
+              <textarea class="text-input input-preset" id="choice-reason" rows="4" placeholder="基于什么证据选择这个组件？">#2中"运费谁承担"未触发search_docs，而#1"退货政策"触发了。两者都是政策类问题，说明Schema的description未覆盖运费类意图，属于Schema描述不充分导致路由失效。</textarea>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">放弃风险</label>
+              <textarea class="text-input input-preset" id="abandon-risk" rows="3" placeholder="你放弃修改的组件中，哪个风险最大？为什么？">Prompt修改风险最低但治标不治本——即便强调"必须调用工具"，意图识别仍依赖Schema描述匹配。RAG检索策略不修改是因为当前召回链路正常(#1/#3都成功召回)，瓶颈在触发环节而非召回质量。</textarea>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Plan B</label>
+              <textarea class="text-input input-preset" id="plan-b" rows="3" placeholder="如果修改后仍有问题，下一步改什么？">若Schema修改无效，下一步改检索策略：增加query改写或同义词扩展，并加入检索置信度监控，区分"未触发"与"触发但低质"。</textarea>
+            </div>
+
+            <div class="step-nav">
+              <button class="btn-prev" onclick="goToStep(1)">← 上一步</button>
+              <span class="step-nav-hint">Step 2 / 4 · 根因定位</span>
+              <button class="btn-next" onclick="nextStep()">下一步：修复方案 →</button>
+            </div>
+          </div>
+
+          <!-- Step 3 -->
+          <div class="step-pane" id="step-3">
+            <div class="step-title">修复方案</div>
+            <div class="step-subtitle">设计修复方案，并明确人机边界 · 建议用时 15分钟</div>
+
+            <div class="form-group">
+              <label class="form-label">修改内容</label>
+              <textarea class="text-input input-preset" id="fix-content" rows="5" placeholder="请描述你的具体修改（如Tool Schema的description如何调整）">将search_docs的description从"搜索商品相关文档"扩展为"搜索商品政策、运费、退款、售后等业务规则文档"，并在examples字段补充典型query样例，提升运费类意图的触发率。</textarea>
+            </div>
+
+            <div style="font-size:13px;font-weight:600;color:var(--text-secondary);margin-bottom:12px;">人机协作设计</div>
+            <table class="data-table">
+              <thead>
+                <tr><th>场景</th><th>处理方式</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>用户询问明确政策类问题</td>
+                  <td>
+                    <select class="select-input select-preset" id="collab-1">
+                      <option selected>自主处理</option>
+                      <option>人工辅助</option>
+                      <option>必须人工介入</option>
+                    </select>
+                  </td>
+                </tr>
+                <tr>
+                  <td>用户询问模糊/边缘问题</td>
+                  <td>
+                    <select class="select-input select-preset" id="collab-2">
+                      <option>自主处理</option>
+                      <option selected>人工辅助</option>
+                      <option>必须人工介入</option>
+                    </select>
+                  </td>
+                </tr>
+                <tr>
+                  <td>检索结果置信度低于0.7</td>
+                  <td>
+                    <select class="select-input select-preset" id="collab-3">
+                      <option>自主处理</option>
+                      <option>人工辅助</option>
+                      <option selected>必须人工介入</option>
+                    </select>
+                  </td>
+                </tr>
+                <tr>
+                  <td>模型输出与检索文档不一致</td>
+                  <td>
+                    <select class="select-input select-preset" id="collab-4">
+                      <option>自主处理</option>
+                      <option>人工辅助</option>
+                      <option selected>必须人工介入</option>
+                    </select>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div class="form-group">
+              <label class="form-label">成本影响评估</label>
+              <textarea class="text-input input-preset" id="cost-impact" rows="3" placeholder="你的修改对token消耗/延迟的影响是？如何控制？">description扩展会增加少量token(约+15)，但减少幻觉带来的客服返工成本。延迟基本无影响(仍在路由阶段)。通过限制examples数量(≤5)控制token增长。</textarea>
+            </div>
+
+            <div class="step-nav">
+              <button class="btn-prev" onclick="goToStep(2)">← 上一步</button>
+              <span class="step-nav-hint">Step 3 / 4 · 修复方案</span>
+              <button class="btn-next" onclick="nextStep()">下一步：验证兜底 →</button>
+            </div>
+          </div>
+
+          <!-- Step 4 -->
+          <div class="step-pane" id="step-4">
+            <div class="step-title">验证兜底</div>
+            <div class="step-subtitle">设计验证方案与兜底机制 · 建议用时 10分钟</div>
+
+            <div style="font-size:13px;font-weight:600;color:var(--text-secondary);margin-bottom:12px;">验证方案</div>
+            <div class="form-group">
+              <label class="form-label">验证用例类型1</label>
+              <input type="text" class="text-input input-preset" id="test-1" value="正常查询：退货政策是什么">
+            </div>
+            <div class="form-group">
+              <label class="form-label">验证用例类型2</label>
+              <input type="text" class="text-input input-preset" id="test-2" value="边界表述：东西不要了运费算谁的">
+            </div>
+            <div class="form-group">
+              <label class="form-label">验证用例类型3</label>
+              <input type="text" class="text-input input-preset" id="test-3" value="过时政策：旧的7天无理由退换规则">
+            </div>
+
+            <div style="font-size:13px;font-weight:600;color:var(--text-secondary);margin:20px 0 12px;">兜底机制</div>
+            <div class="form-group">
+              <label class="form-label">发现问题机制</label>
+              <textarea class="text-input input-preset" id="detect-mechanism" rows="3" placeholder="如何第一时间发现修复后仍出错？">每小时抽样5%会话自动比对Agent回答与知识库最新版本，不一致即告警；同时接入投诉工单回流触发复盘。</textarea>
+            </div>
+            <div class="form-group">
+              <label class="form-label">责任归属</label>
+              <textarea class="text-input input-preset" id="responsibility" rows="3" placeholder="是本次修改导致，还是模型固有局限？">若仍出错需区分：未触发工具→Schema描述问题(本次修改)；触发但答错→检索排序或模型理解问题(固有局限)。</textarea>
+            </div>
+            <div class="form-group">
+              <label class="form-label">回滚策略</label>
+              <textarea class="text-input input-preset" id="rollback" rows="3" placeholder="回滚到哪个版本？决策标准是什么？">回滚至修改前版本(v1.2)。决策标准：错误率较基线上升超2个百分点，或连续3次抽样不一致。</textarea>
+            </div>
+
+            <div class="step-nav">
+              <button class="btn-prev" onclick="goToStep(3)">← 上一步</button>
+              <span class="step-nav-hint">Step 4 / 4 · 验证兜底</span>
+              <button class="btn-submit" onclick="openReview()">✓ 提交报告</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: AI Assistant -->
+      <div class="right-panel">
+        <div class="ai-rules">
+          <div class="ai-rules-title">AI助手使用规则</div>
+          <div class="ai-rule"><span class="text-teal">✓</span> 我可以帮你：对比Trace差异 / 解释技术原理 / 检查逻辑自洽 / 优化文案表达</div>
+          <div class="ai-rule"><span class="text-rose">✗</span> 我不会：直接告诉你故障根因 / 替你撰写完整方案 / 替你做价值判断</div>
+        </div>
+        <div class="ai-chat" id="ai-chat">
+          <div class="ai-message bot">你好，我是你的AI分析助手。在测评过程中，我可以帮你分析材料、解释概念、检查逻辑。但根因判断和方案决策需要你自己完成。</div>
+        </div>
+        <div class="ai-input-area">
+          <div class="quick-buttons">
+            <button class="quick-btn" onclick="sendQuick('对比#1和#2的Trace')">对比#1和#2的Trace</button>
+            <button class="quick-btn" onclick="sendQuick('解释RAG排序原理')">解释RAG排序原理</button>
+            <button class="quick-btn" onclick="sendQuick('检查我的逻辑')">检查我的逻辑</button>
+          </div>
+          <div class="ai-input-wrap">
+            <input type="text" class="ai-input" id="ai-input" placeholder="输入问题，与AI助手讨论" onkeypress="if(event.key==='Enter')sendAI()">
+            <button class="ai-send" onclick="sendAI()">发送</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 提交确认页 Overlay ==================== -->
+<div class="review-overlay" id="review-overlay">
+  <div class="review-modal">
+    <div class="review-title">提交前确认</div>
+    <div class="review-subtitle">请核对四步作答完成度，缺失项将高亮提示</div>
+    <div class="review-grid" id="review-grid">
+      <!-- 由 JS 动态渲染 -->
+    </div>
+    <div class="review-actions">
+      <button class="btn-prev" onclick="closeReview()">← 返回修改</button>
+      <button class="btn-submit" id="review-submit-btn" onclick="openConfirm()">确认提交</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 二次确认弹窗 ==================== -->
+<div class="modal-overlay" id="confirm-modal">
+  <div class="confirm-box">
+    <div class="confirm-icon">🔒</div>
+    <div class="confirm-title">确认提交报告？</div>
+    <div class="confirm-text">
+      <span class="highlight">提交后不可修改</span>，确认提交吗？<br>
+      提交完成后会有<span class="highlight">详细的评测解析</span>
+    </div>
+    <div class="confirm-buttons">
+      <button class="btn-cancel" onclick="closeConfirm()">返回确认页</button>
+      <button class="btn-submit" onclick="finalSubmit()">确认提交</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 报告生成中加载页 ==================== -->
+<div class="loading-overlay" id="loading-overlay">
+  <div class="loading-spinner"></div>
+  <div class="loading-text">正在生成你的实战能力报告<span class="loading-dots"></span></div>
+  <div class="loading-sub">分析作答数据 · 提取行为模式 · 构建能力画像</div>
+  <div class="loading-progress"><div class="loading-progress-bar"></div></div>
+</div>
+
+<!-- ==================== PAGE 2: CANDIDATE REPORT ==================== -->
+<div class="page" id="page2">
+  <div class="report-container">
+    <div class="report-header">
+      <div class="report-title">你的实战能力报告</div>
+      <div class="report-subtitle">基于过程化评估的行为分析报告</div>
+    </div>
+
+    <div class="info-bar">
+      <div class="info-card">
+        <div class="info-label">任务</div>
+        <div class="info-value">AI Agent工程师 · 故障排查实战</div>
+      </div>
+      <div class="info-card">
+        <div class="info-label">提交时间</div>
+        <div class="info-value font-mono">2026-07-31 14:30</div>
+      </div>
+      <div class="info-card">
+        <div class="info-label">作答时长</div>
+        <div class="info-value">43分钟</div>
+      </div>
+      <div class="info-card">
+        <div class="info-label">核心修改选择</div>
+        <div class="info-value text-teal">Tool Schema调整</div>
+      </div>
+    </div>
+
+    <!-- Timeline -->
+    <div class="timeline-section">
+      <div class="section-title">决策过程时间轴</div>
+      <div class="timeline">
+        <div class="timeline-item">
+          <div class="timeline-dot"></div>
+          <div class="timeline-time">T+0:45</div>
+          <div class="timeline-text">打开对话记录#2（错误case）—— 首步决策：先看异常</div>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-dot"></div>
+          <div class="timeline-time">T+3:20</div>
+          <div class="timeline-text">查看Trace日志</div>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-dot"></div>
+          <div class="timeline-time">T+6:10</div>
+          <div class="timeline-text">首次询问AI助手：「对比#1和#2的Trace」<span class="timeline-tag tag-fact">事实查询</span></div>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-dot"></div>
+          <div class="timeline-time">T+8:45</div>
+          <div class="timeline-text">Step1完成：锁定「未调用工具」为首要错误类型</div>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-dot"></div>
+          <div class="timeline-time">T+14:20</div>
+          <div class="timeline-text">询问AI助手：「解释RAG排序原理」<span class="timeline-tag tag-theory">原理验证</span></div>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-dot"></div>
+          <div class="timeline-time">T+18:00</div>
+          <div class="timeline-text">Step2完成：选择「Tool Schema调整」，填写理由</div>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-dot"></div>
+          <div class="timeline-time">T+25:00</div>
+          <div class="timeline-text">Step3完成：完成人机边界设计</div>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-dot"></div>
+          <div class="timeline-time">T+35:00</div>
+          <div class="timeline-text">Step4完成：提交验证方案</div>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-dot"></div>
+          <div class="timeline-time">T+42:00</div>
+          <div class="timeline-text">提交报告</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Highlights -->
+    <div class="section-title">能力亮点</div>
+    <div class="highlights-grid">
+      <div class="highlight-card">
+        <div class="highlight-number">01</div>
+        <div class="highlight-title">Debug直觉 —— 先看异常，再看正常</div>
+        <div class="highlight-desc">有生产经验的工程师通常这么干</div>
+        <div class="highlight-evidence">你的首步决策是打开错误case #2，而不是先看正确case或系统配置。</div>
+      </div>
+      <div class="highlight-card">
+        <div class="highlight-number">02</div>
+        <div class="highlight-title">证据驱动 —— 根因有Trace支撑</div>
+        <div class="highlight-desc">选择基于可验证的数据</div>
+        <div class="highlight-evidence">你选择修改Tool Schema，理由是「#2未触发search_docs，而#1触发了」，引用了具体日志差异。</div>
+      </div>
+      <div class="highlight-card">
+        <div class="highlight-number">03</div>
+        <div class="highlight-title">人机边界清晰 —— 让AI做信息处理，自己做判断</div>
+        <div class="highlight-desc">核心思考独立完成</div>
+        <div class="highlight-evidence">你的AI使用以「事实查询」和「原理验证」为主（75%），没有让AI代写方案或代做决策。</div>
+      </div>
+    </div>
+
+    <!-- Directions -->
+    <div class="section-title">可深化方向</div>
+    <div class="directions-list">
+      <div class="direction-item">
+        <div class="direction-title">方向1：验证深度 —— 对抗样本可以更丰富</div>
+        <div class="direction-text">你的验证用例覆盖了正常查询和边界表述，但如果加入「方言/错别字」或「多轮对话后意图漂移」的case，方案的鲁棒性会更高。</div>
+      </div>
+      <div class="direction-item">
+        <div class="direction-title">方向2：Plan B的落地性</div>
+        <div class="direction-text">你提到「如果Schema修改无效，下一步改检索策略」，但可以更具体：检索策略改什么？怎么确认是检索问题而不是模型问题？</div>
+      </div>
+      <div class="direction-item">
+        <div class="direction-title">方向3：兜底机制的人工效率</div>
+        <div class="direction-text">你设计了「置信度&lt;0.7时人工介入」，但如果人工队列已满，Agent是降级回答还是延迟响应？这个决策标准可以前置设计。</div>
+      </div>
+    </div>
+
+    <!-- AI Collaboration Chart -->
+    <div class="chart-section">
+      <div class="section-title">AI协作模式画像</div>
+      <div class="chart-container">
+        <div class="chart-row">
+          <div class="chart-label">事实查询</div>
+          <div class="chart-bar-wrap">
+            <div class="chart-bar fact" style="width:50%"><span class="chart-value">2次 (50%)</span></div>
+          </div>
+        </div>
+        <div class="chart-row">
+          <div class="chart-label">原理验证</div>
+          <div class="chart-bar-wrap">
+            <div class="chart-bar theory" style="width:25%"><span class="chart-value">1次 (25%)</span></div>
+          </div>
+        </div>
+        <div class="chart-row">
+          <div class="chart-label">文案优化</div>
+          <div class="chart-bar-wrap">
+            <div class="chart-bar write" style="width:25%"><span class="chart-value">1次 (25%)</span></div>
+          </div>
+        </div>
+        <div class="chart-row">
+          <div class="chart-label">方案代笔</div>
+          <div class="chart-bar-wrap">
+            <div class="chart-bar" style="width:0%;background:var(--accent-rose)"><span class="chart-value">0次</span></div>
+          </div>
+        </div>
+        <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border-color);font-size:13px;color:var(--text-secondary);text-align:center;">
+          <span class="text-teal" style="font-weight:700;">高效辅助型</span>，核心决策独立完成
+        </div>
+      </div>
+    </div>
+
+    <!-- Scatter Plot -->
+    <div class="scatter-section">
+      <div class="section-title">行为相对分位参考</div>
+      <div class="scatter-chart">
+        <div class="scatter-row">
+          <div class="scatter-label">首步决策独立性</div>
+          <div class="scatter-line">
+            <div class="scatter-dots" id="scatter1"></div>
+            <div class="scatter-star" style="left:65%;"></div>
+            <div class="scatter-anno" style="left:65%;">你的位置（前35%）</div>
+          </div>
+          <div class="scatter-ends"><span>先猜原因</span><span>先定位异常</span></div>
+        </div>
+        <div class="scatter-row">
+          <div class="scatter-label">AI代笔率</div>
+          <div class="scatter-line">
+            <div class="scatter-dots" id="scatter2"></div>
+            <div class="scatter-star" style="left:15%;"></div>
+            <div class="scatter-anno" style="left:15%;">你的位置（前15%）</div>
+          </div>
+          <div class="scatter-ends"><span>高频代笔</span><span>零代笔</span></div>
+        </div>
+        <div class="scatter-row">
+          <div class="scatter-label">验证case覆盖度</div>
+          <div class="scatter-line">
+            <div class="scatter-dots" id="scatter3"></div>
+            <div class="scatter-star" style="left:50%;"></div>
+            <div class="scatter-anno" style="left:50%;">你的位置（中等）</div>
+          </div>
+          <div class="scatter-ends"><span>仅正向case</span><span>含对抗样本</span></div>
+        </div>
+        <div class="scatter-row">
+          <div class="scatter-label">证据引用密度</div>
+          <div class="scatter-line">
+            <div class="scatter-dots" id="scatter4"></div>
+            <div class="scatter-star" style="left:72%;"></div>
+            <div class="scatter-anno" style="left:72%;">你的位置（前28%）</div>
+          </div>
+          <div class="scatter-ends"><span>纯直觉判断</span><span>逐条引用证据</span></div>
+        </div>
+        <div class="scatter-row">
+          <div class="scatter-label">人机边界清晰度</div>
+          <div class="scatter-line">
+            <div class="scatter-dots" id="scatter5"></div>
+            <div class="scatter-star" style="left:68%;"></div>
+            <div class="scatter-anno" style="left:68%;">你的位置（前32%）</div>
+          </div>
+          <div class="scatter-ends"><span>模糊分工</span><span>精确边界</span></div>
+        </div>
+        <div class="scatter-row">
+          <div class="scatter-label">Plan B完备度</div>
+          <div class="scatter-line">
+            <div class="scatter-dots" id="scatter6"></div>
+            <div class="scatter-star" style="left:45%;"></div>
+            <div class="scatter-anno" style="left:45%;">你的位置（中等）</div>
+          </div>
+          <div class="scatter-ends"><span>无备用方案</span><span>多级回退</span></div>
+        </div>
+        <div class="scatter-row">
+          <div class="scatter-label">兜底机制深度</div>
+          <div class="scatter-line">
+            <div class="scatter-dots" id="scatter7"></div>
+            <div class="scatter-star" style="left:55%;"></div>
+            <div class="scatter-anno" style="left:55%;">你的位置（中等偏上）</div>
+          </div>
+          <div class="scatter-ends"><span>简单告警</span><span>全链路监控</span></div>
+        </div>
+        <div class="scatter-note">
+          基于同岗位样本行为数据统计，仅作横向参考，非能力评定
+        </div>
+      </div>
+    </div>
+
+    <!-- AI协作对话记录（候选人端） -->
+    <div style="padding:0 24px 48px;">
+      <div class="section-title">AI协作对话记录</div>
+      <div class="chart-container" id="candidate-ai-dialog">
+        <!-- 由 renderDialog 动态渲染 -->
+      </div>
+      <div style="margin-top:10px;font-size:12px;color:var(--text-muted);text-align:center;">
+        以上为你在测评过程中与AI助手的全部对话，已自动保存至本地。
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== PAGE 3: ENTERPRISE ==================== -->
+<div class="page" id="page3">
+  <div class="enterprise-container">
+    <div class="enterprise-header">
+      <div class="enterprise-title">张某某 · Agent工程师实战证据包</div>
+      <div class="enterprise-subtitle">过程化评估 · 企业端追问抓手</div>
+    </div>
+
+    <!-- Quick View -->
+    <div class="quick-view">
+      <div class="quick-view-title">3分钟速览</div>
+      <div class="evidence-list">
+        <div class="evidence-item">
+          <div class="evidence-icon ok">✓</div>
+          <div class="evidence-main">
+            <div class="evidence-text">首步先定位异常Case，而非直接猜原因</div>
+            <div class="evidence-trans">→ 有线上排障经验，不是纸上谈兵</div>
+          </div>
+        </div>
+        <div class="evidence-item">
+          <div class="evidence-icon ok">✓</div>
+          <div class="evidence-main">
+            <div class="evidence-text">AI仅用于信息查询，无代笔行为</div>
+            <div class="evidence-trans">→ 核心思考独立完成，AI使用边界清晰</div>
+          </div>
+        </div>
+        <div class="evidence-item">
+          <div class="evidence-icon warn">!</div>
+          <div class="evidence-main">
+            <div class="evidence-text">验证用例无对抗样本</div>
+            <div class="evidence-trans">→ 鲁棒性考虑不足，可重点追问</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Structured Output -->
+    <div class="output-section">
+      <div class="section-title">结构化产出物提取</div>
+      <div class="output-grid">
+        <div class="output-card" onclick="toggleCard(this)">
+          <div class="output-card-header">
+            <span class="output-card-title">错误分类</span>
+            <span class="output-card-toggle">展开 ▼</span>
+          </div>
+          <div class="output-card-body">
+            <div><strong class="text-teal">#2:</strong> 未调用工具</div>
+            <div><strong class="text-amber">#3:</strong> 检索错误（过期内容）</div>
+          </div>
+        </div>
+        <div class="output-card" onclick="toggleCard(this)">
+          <div class="output-card-header">
+            <span class="output-card-title">根因选择</span>
+            <span class="output-card-toggle">展开 ▼</span>
+          </div>
+          <div class="output-card-body">
+            <div>选择：<strong class="text-teal">Tool Schema调整</strong></div>
+            <div style="margin-top:8px;font-size:12px;color:var(--text-muted);">理由：#2未触发search_docs，而#1触发了，Schema的description可能未覆盖"运费"类查询的意图识别</div>
+          </div>
+        </div>
+        <div class="output-card" onclick="toggleCard(this)">
+          <div class="output-card-header">
+            <span class="output-card-title">放弃风险</span>
+            <span class="output-card-toggle">展开 ▼</span>
+          </div>
+          <div class="output-card-body">
+            <div>Prompt修改风险最低但治标不治本</div>
+            <div style="margin-top:8px;font-size:12px;color:var(--text-muted);">RAG检索策略不修改是因为当前召回链路正常，问题是意图识别未触发检索</div>
+          </div>
+        </div>
+        <div class="output-card" onclick="toggleCard(this)">
+          <div class="output-card-header">
+            <span class="output-card-title">人机边界</span>
+            <span class="output-card-toggle">展开 ▼</span>
+          </div>
+          <div class="output-card-body">
+            <div>明确政策 → <strong class="text-teal">自主处理</strong></div>
+            <div>模糊问题 → <strong class="text-amber">人工辅助</strong></div>
+            <div>置信度&lt;0.7 → <strong class="text-rose">必须人工介入</strong></div>
+          </div>
+        </div>
+        <div class="output-card" onclick="toggleCard(this)">
+          <div class="output-card-header">
+            <span class="output-card-title">兜底机制</span>
+            <span class="output-card-toggle">展开 ▼</span>
+          </div>
+          <div class="output-card-body">
+            <div>每小时抽样审核 + 投诉回流触发复盘</div>
+            <div style="margin-top:8px;font-size:12px;color:var(--text-muted);">回滚标准：错误率较基线上升超过2个百分点</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Follow-up Scripts -->
+    <div class="script-section">
+      <div class="section-title">追问脚本专区</div>
+
+      <div class="script-card">
+        <div class="script-dimension">维度1：验证深度</div>
+        <div class="script-question">「你设计了3类测试用例，如果我要故意刁难你的Agent，比如用方言问『运废谁出』，你觉得能过吗？」</div>
+        <div class="script-answers-title">回答特征参考：</div>
+        <div class="script-answer">回答包含具体技术方案（如模糊匹配规则、触发人工复核）</div>
+        <div class="script-answer">回答依赖现有机制，未提出新增规则</div>
+        <div class="script-answer">回答将case排除在MVP范围外</div>
+      </div>
+
+      <div class="script-card">
+        <div class="script-dimension">维度2：架构权衡</div>
+        <div class="script-question">「你只能改一个组件，为什么选Schema而不是Prompt？如果公司允许你改两个，第二个改什么？」</div>
+        <div class="script-answers-title">回答特征参考：</div>
+        <div class="script-answer">选择基于trace证据（如「#2未触发工具」）</div>
+        <div class="script-answer">选择基于假设（如「我觉得prompt不够详细」）</div>
+        <div class="script-answer">Plan B与根因逻辑连贯（Schema→检索）或跳跃（Schema→换模型）</div>
+      </div>
+    </div>
+
+    <!-- Behavior Reference -->
+    <div class="behavior-section">
+      <div class="section-title">行为参照系</div>
+      <div class="weight-subtitle">
+        以下7个维度基于候选人四步作答的过程行为采集，权重反映该行为对Agent工程师岗位的区分度。<span class="text-teal">★ 为最高权重维度</span>。
+      </div>
+      <div class="weight-grid">
+
+        <!-- 维度1：人机边界清晰度（最高权重 20%） -->
+        <div class="weight-card top">
+          <div class="weight-head">
+            <div class="weight-name"><span class="weight-crown">★</span>人机边界清晰度</div>
+            <div class="weight-badge high">权重 20%</div>
+          </div>
+          <div class="spectrum">
+            <div class="spectrum-track">
+              <div class="spectrum-fill"></div>
+              <div class="spectrum-star" style="left:75%;"></div>
+              <div class="spectrum-pos" style="left:75%;">你的位置（前25%）</div>
+            </div>
+            <div class="spectrum-ends"><span>模糊分工</span><span>精确边界</span></div>
+          </div>
+          <div class="weight-meta">
+            <div class="weight-meta-item">
+              <span class="weight-meta-label">采集依据</span>
+              <span class="weight-meta-text">Step3的4个场景选择一致性</span>
+            </div>
+            <div class="weight-meta-item">
+              <span class="weight-meta-label">为什么重要</span>
+              <span class="weight-meta-text">最高权重维度，区分Agent能否在自主与人工间划清边界</span>
+            </div>
+          </div>
+          <div class="weight-footer-tag">行为统计，非能力评定</div>
+        </div>
+
+        <!-- 维度2：首步决策独立性（15%） -->
+        <div class="weight-card">
+          <div class="weight-head">
+            <div class="weight-name">首步决策独立性</div>
+            <div class="weight-badge mid">权重 15%</div>
+          </div>
+          <div class="spectrum">
+            <div class="spectrum-track">
+              <div class="spectrum-fill"></div>
+              <div class="spectrum-star" style="left:72%;"></div>
+              <div class="spectrum-pos" style="left:72%;">你的位置（前28%）</div>
+            </div>
+            <div class="spectrum-ends"><span>先猜原因</span><span>先看证据</span></div>
+          </div>
+          <div class="weight-meta">
+            <div class="weight-meta-item">
+              <span class="weight-meta-label">采集依据</span>
+              <span class="weight-meta-text">Step1的错误分类顺序</span>
+            </div>
+            <div class="weight-meta-item">
+              <span class="weight-meta-label">为什么重要</span>
+              <span class="weight-meta-text">区分"先猜原因"和"先看证据"的排查直觉</span>
+            </div>
+          </div>
+          <div class="weight-footer-tag">行为统计，非能力评定</div>
+        </div>
+
+        <!-- 维度3：AI代笔率（15%） -->
+        <div class="weight-card">
+          <div class="weight-head">
+            <div class="weight-name">AI代笔率</div>
+            <div class="weight-badge mid">权重 15%</div>
+          </div>
+          <div class="spectrum">
+            <div class="spectrum-track">
+              <div class="spectrum-fill"></div>
+              <div class="spectrum-star" style="left:15%;"></div>
+              <div class="spectrum-pos" style="left:15%;">你的位置（前15%）</div>
+            </div>
+            <div class="spectrum-ends"><span>高频代笔</span><span>零代笔</span></div>
+          </div>
+          <div class="weight-meta">
+            <div class="weight-meta-item">
+              <span class="weight-meta-label">采集依据</span>
+              <span class="weight-meta-text">AI对话类型分布</span>
+            </div>
+            <div class="weight-meta-item">
+              <span class="weight-meta-label">为什么重要</span>
+              <span class="weight-meta-text">区分"驾驭AI"和"被AI替代"的协作模式</span>
+            </div>
+          </div>
+          <div class="weight-footer-tag">行为统计，非能力评定</div>
+        </div>
+
+        <!-- 维度4：验证case覆盖度（10%） -->
+        <div class="weight-card">
+          <div class="weight-head">
+            <div class="weight-name">验证case覆盖度</div>
+            <div class="weight-badge low">权重 10%</div>
+          </div>
+          <div class="spectrum">
+            <div class="spectrum-track">
+              <div class="spectrum-fill"></div>
+              <div class="spectrum-star" style="left:50%;"></div>
+              <div class="spectrum-pos" style="left:50%;">你的位置（中等）</div>
+            </div>
+            <div class="spectrum-ends"><span>仅正向case</span><span>含对抗样本</span></div>
+          </div>
+          <div class="weight-meta">
+            <div class="weight-meta-item">
+              <span class="weight-meta-label">采集依据</span>
+              <span class="weight-meta-text">Step4的验证用例类型</span>
+            </div>
+            <div class="weight-meta-item">
+              <span class="weight-meta-label">为什么重要</span>
+              <span class="weight-meta-text">区分"测正常流程"和"测边界情况"的严谨度</span>
+            </div>
+          </div>
+          <div class="weight-footer-tag">行为统计，非能力评定</div>
+        </div>
+
+        <!-- 维度5：根因证据完整度（15%） -->
+        <div class="weight-card">
+          <div class="weight-head">
+            <div class="weight-name">根因证据完整度</div>
+            <div class="weight-badge mid">权重 15%</div>
+          </div>
+          <div class="spectrum">
+            <div class="spectrum-track">
+              <div class="spectrum-fill"></div>
+              <div class="spectrum-star" style="left:70%;"></div>
+              <div class="spectrum-pos" style="left:70%;">你的位置（前30%）</div>
+            </div>
+            <div class="spectrum-ends"><span>纯直觉判断</span><span>逐条引用证据</span></div>
+          </div>
+          <div class="weight-meta">
+            <div class="weight-meta-item">
+              <span class="weight-meta-label">采集依据</span>
+              <span class="weight-meta-text">Step2选择理由中是否引用trace/日志</span>
+            </div>
+            <div class="weight-meta-item">
+              <span class="weight-meta-label">为什么重要</span>
+              <span class="weight-meta-text">区分"拍脑袋"和"证据驱动"的核心信号</span>
+            </div>
+          </div>
+          <div class="weight-footer-tag">行为统计，非能力评定</div>
+        </div>
+
+        <!-- 维度6：架构权衡明确度（15%） -->
+        <div class="weight-card">
+          <div class="weight-head">
+            <div class="weight-name">架构权衡明确度</div>
+            <div class="weight-badge mid">权重 15%</div>
+          </div>
+          <div class="spectrum">
+            <div class="spectrum-track">
+              <div class="spectrum-fill"></div>
+              <div class="spectrum-star" style="left:65%;"></div>
+              <div class="spectrum-pos" style="left:65%;">你的位置（前35%）</div>
+            </div>
+            <div class="spectrum-ends"><span>全都要</span><span>敢放弃有Plan B</span></div>
+          </div>
+          <div class="weight-meta">
+            <div class="weight-meta-item">
+              <span class="weight-meta-label">采集依据</span>
+              <span class="weight-meta-text">Step2的放弃风险 + Plan B填写质量</span>
+            </div>
+            <div class="weight-meta-item">
+              <span class="weight-meta-label">为什么重要</span>
+              <span class="weight-meta-text">约束下取舍是Agent工程师的分水岭</span>
+            </div>
+          </div>
+          <div class="weight-footer-tag">行为统计，非能力评定</div>
+        </div>
+
+        <!-- 维度7：兜底机制闭环度（10%） -->
+        <div class="weight-card">
+          <div class="weight-head">
+            <div class="weight-name">兜底机制闭环度</div>
+            <div class="weight-badge low">权重 10%</div>
+          </div>
+          <div class="spectrum">
+            <div class="spectrum-track">
+              <div class="spectrum-fill"></div>
+              <div class="spectrum-star" style="left:72%;"></div>
+              <div class="spectrum-pos" style="left:72%;">你的位置（前28%）</div>
+            </div>
+            <div class="spectrum-ends"><span>事后补丁</span><span>监控+归因+回滚</span></div>
+          </div>
+          <div class="weight-meta">
+            <div class="weight-meta-item">
+              <span class="weight-meta-label">采集依据</span>
+              <span class="weight-meta-text">Step4的兜底机制是否覆盖"发现→归因→回滚"</span>
+            </div>
+            <div class="weight-meta-item">
+              <span class="weight-meta-label">为什么重要</span>
+              <span class="weight-meta-text">责任归属意识，生产环境必备</span>
+            </div>
+          </div>
+          <div class="weight-footer-tag">行为统计，非能力评定</div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Records -->
+    <div class="records-section">
+      <div class="section-title">原始记录</div>
+      <div class="record-buttons">
+        <button class="record-btn" onclick="toggleRecord('answers')">查看完整作答记录 →</button>
+        <button class="record-btn" onclick="toggleRecord('dialog')">查看AI对话记录 →</button>
+      </div>
+      <div class="record-detail" id="record-answers" style="display:none;">
+        <div class="record-detail-title">完整作答记录</div>
+        <div id="answers-detail-body"></div>
+      </div>
+      <div class="record-detail" id="record-dialog" style="display:none;">
+        <div class="record-detail-title">AI对话记录</div>
+        <div id="dialog-detail-body"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ==================== GLOBAL NAVIGATION ====================
+function showPage(n) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page' + n).classList.add('active');
+  const navLinks = document.getElementById('nav-links');
+  if (navLinks) {
+    navLinks.style.display = n === 0 ? 'none' : 'flex';
+  }
+  if (n >= 1) {
+    const btn = document.querySelectorAll('.nav-btn')[n - 1];
+    if (btn) btn.classList.add('active');
+  }
+  // 切到报告页时渲染本地保存的对话/作答记录
+  if (n === 2) renderDialog('candidate-ai-dialog');
+  if (n === 3) { renderAnswers('answers-detail-body'); renderDialog('dialog-detail-body'); }
+}
+
+function startTask() {
+  showPage(1);
+}
+
+// ==================== PAGE 1: TABS ====================
+function switchTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('tab-' + tab).classList.add('active');
+  console.log('[行为记录] 切换材料标签:', tab);
+}
+
+// ==================== PAGE 1: STEPS ====================
+let currentStep = 1;
+
+function goToStep(n) {
+  if (n > currentStep) {
+    if (!validateStep(currentStep)) {
+      alert('请完成 Step ' + currentStep + ' 的必填项');
+      return;
+    }
+  }
+  currentStep = Math.max(currentStep, n);
+  updateStepUI(n);
+}
+
+function nextStep() {
+  if (!validateStep(currentStep)) {
+    alert('请完成 Step ' + currentStep + ' 的必填项');
+    return;
+  }
+  if (currentStep < 4) {
+    currentStep++;
+    updateStepUI(currentStep);
+  }
+}
+
+function updateStepUI(n) {
+  document.querySelectorAll('.step-pane').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.step-item').forEach((item, i) => {
+    item.classList.remove('active', 'completed');
+    if (i + 1 < n) item.classList.add('completed');
+    if (i + 1 === n) item.classList.add('active');
+  });
+  document.getElementById('step-' + n).classList.add('active');
+}
+
+function validateStep(step) {
+  if (step === 1) {
+    return document.getElementById('error-type-2').value && document.getElementById('error-type-3').value && document.getElementById('priority-id').value.trim();
+  }
+  if (step === 2) {
+    const selected = document.querySelector('input[name="root-cause"]:checked');
+    return selected && document.getElementById('choice-reason').value.trim();
+  }
+  if (step === 3) {
+    return document.getElementById('fix-content').value.trim();
+  }
+  if (step === 4) {
+    return document.getElementById('test-1').value.trim() && document.getElementById('detect-mechanism').value.trim();
+  }
+  return true;
+}
+
+function selectRadio(el) {
+  document.querySelectorAll('.radio-item').forEach(r => r.classList.remove('selected'));
+  el.classList.add('selected');
+  el.querySelector('input').checked = true;
+}
+
+// ==================== PAGE 1: AI CHAT ====================
+const aiResponses = {
+  '根因是什么': '根因判断需要你基于证据独立完成。我可以帮你提取第2段对话的Trace关键信息，需要吗？',
+  '帮我写完整方案': '我可以帮你优化已有内容的结构，请先写下你的核心观点，我来帮你整理表达。',
+  '对比#1和#2的Trace': '#1：用户问"退货"→触发search_docs→返回3条chunks→准确回答。#2：用户问"运费"→未触发search_docs→直接生成回答。关键差异：意图识别或Schema描述。',
+  '解释RAG排序原理': 'RAG检索通常分三步：1) 向量检索召回候选chunks；2) 重排序模型打分；3) 取top-K送入Prompt。常见问题是：召回正确但排序错误，或embedding语义漂移。',
+  '检查我的逻辑': '请粘贴你的分析内容，我会帮你检查逻辑链条是否完整、是否有遗漏的证据支撑。'
+};
+
+// ----- 持久化：AI对话 & 候选人作答 存到 localStorage -----
+function saveDialog(role, text) {
+  let log = [];
+  try { log = JSON.parse(localStorage.getItem('ai_dialog') || '[]'); } catch (e) { log = []; }
+  log.push({ role, text, time: new Date().toLocaleTimeString('zh-CN', { hour12: false }) });
+  localStorage.setItem('ai_dialog', JSON.stringify(log));
+}
+function getDialog() {
+  try { return JSON.parse(localStorage.getItem('ai_dialog') || '[]'); } catch (e) { return []; }
+}
+function getAnswers() {
+  try { return JSON.parse(localStorage.getItem('candidate_answers') || '{}'); } catch (e) { return {}; }
+}
+function escapeHtml(s) {
+  return (s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function sendQuick(text) {
+  document.getElementById('ai-input').value = text;
+  sendAI();
+}
+
+function sendAI() {
+  const input = document.getElementById('ai-input');
+  const text = input.value.trim();
+  if (!text) return;
+
+  const chat = document.getElementById('ai-chat');
+
+  // User message
+  const userMsg = document.createElement('div');
+  userMsg.className = 'ai-message user';
+  userMsg.textContent = text;
+  chat.appendChild(userMsg);
+  saveDialog('user', text); // 记录候选人提问
+
+  // Bot response
+  let reply = aiResponses[text];
+  if (!reply) {
+    for (const key in aiResponses) {
+      if (text.includes(key)) { reply = aiResponses[key]; break; }
+    }
+  }
+  if (!reply) reply = '我可以帮你分析材料，但根因判断需要你自己做。';
+
+  setTimeout(() => {
+    const botMsg = document.createElement('div');
+    botMsg.className = 'ai-message bot';
+    botMsg.textContent = reply;
+    chat.appendChild(botMsg);
+    chat.scrollTop = chat.scrollHeight;
+    saveDialog('bot', reply); // 记录AI回复
+  }, 400);
+
+  input.value = '';
+  chat.scrollTop = chat.scrollHeight;
+}
+
+// ----- 收集四步作答 -----
+function collectAnswers() {
+  const get = id => { const el = document.getElementById(id); return el ? el.value.trim() : ''; };
+  const radio = document.querySelector('input[name="root-cause"]:checked');
+  const rootCauseMap = { prompt: '优化 System Prompt', schema: '调整 Tool Schema', rag: '优化检索策略(RAG)', model: '调整模型参数' };
+  return {
+    step1: {
+      errorType2: get('error-type-2'), errorType3: get('error-type-3'),
+      priorityId: get('priority-id'), priorityReason: get('priority-reason')
+    },
+    step2: {
+      rootCause: radio ? rootCauseMap[radio.value] : '',
+      choiceReason: get('choice-reason'), abandonRisk: get('abandon-risk'), planB: get('plan-b')
+    },
+    step3: {
+      fixContent: get('fix-content'),
+      collab: [get('collab-1'), get('collab-2'), get('collab-3'), get('collab-4')],
+      costImpact: get('cost-impact')
+    },
+    step4: {
+      tests: [get('test-1'), get('test-2'), get('test-3')],
+      detect: get('detect-mechanism'), responsibility: get('responsibility'), rollback: get('rollback')
+    }
+  };
+}
+
+// ==================== 提交确认页逻辑 ====================
+function openReview() {
+  const grid = document.getElementById('review-grid');
+  if (!grid) return;
+
+  // 检查各步骤完成度
+  const s1Missing = [];
+  if (!document.getElementById('error-type-2').value) s1Missing.push('错误分类 #2');
+  if (!document.getElementById('error-type-3').value) s1Missing.push('错误分类 #3');
+  if (!document.getElementById('priority-id').value.trim()) s1Missing.push('优先排查编号');
+  if (!document.getElementById('priority-reason').value.trim()) s1Missing.push('优先原因');
+
+  const s2Missing = [];
+  const rootCause = document.querySelector('input[name="root-cause"]:checked');
+  if (!rootCause) s2Missing.push('根因组件选择');
+  if (!document.getElementById('choice-reason').value.trim()) s2Missing.push('选择理由');
+  if (!document.getElementById('abandon-risk').value.trim()) s2Missing.push('放弃风险');
+  if (!document.getElementById('plan-b').value.trim()) s2Missing.push('Plan B');
+
+  const s3Missing = [];
+  if (!document.getElementById('fix-content').value.trim()) s3Missing.push('修改内容');
+  if (!document.getElementById('cost-impact').value.trim()) s3Missing.push('成本影响评估');
+
+  const s4Missing = [];
+  if (!document.getElementById('test-1').value.trim()) s4Missing.push('验证用例类型1');
+  if (!document.getElementById('test-2').value.trim()) s4Missing.push('验证用例类型2');
+  if (!document.getElementById('test-3').value.trim()) s4Missing.push('验证用例类型3');
+  if (!document.getElementById('detect-mechanism').value.trim()) s4Missing.push('发现问题机制');
+  if (!document.getElementById('responsibility').value.trim()) s4Missing.push('责任归属');
+  if (!document.getElementById('rollback').value.trim()) s4Missing.push('回滚策略');
+
+  const steps = [
+    { title: '问题拆解', missing: s1Missing },
+    { title: '根因定位', missing: s2Missing },
+    { title: '修复方案', missing: s3Missing },
+    { title: '验证兜底', missing: s4Missing }
+  ];
+
+  let hasMissing = false;
+  grid.innerHTML = steps.map((s, i) => {
+    const ok = s.missing.length === 0;
+    if (!ok) hasMissing = true;
+    const numClass = ok ? 'ok' : (s.missing.length <= 2 ? 'warn' : 'error');
+    const statusText = ok
+      ? '<span class="ok">✓ 已完成</span>'
+      : `<span class="error">✗ 缺失 ${s.missing.length} 项</span>`;
+    const missingList = ok ? '' : `<ul class="review-missing-list">${s.missing.map(m => `<li>• ${m}</li>`).join('')}</ul>`;
+    return `
+      <div class="review-card ${ok ? '' : 'missing'}">
+        <div class="review-card-header">
+          <div class="review-card-num ${numClass}">${i + 1}</div>
+          <div class="review-card-title">${s.title}</div>
+        </div>
+        <div class="review-card-status">${statusText}</div>
+        ${missingList}
+      </div>
+    `;
+  }).join('');
+
+  const submitBtn = document.getElementById('review-submit-btn');
+  if (submitBtn) {
+    submitBtn.disabled = hasMissing;
+    submitBtn.style.opacity = hasMissing ? '0.4' : '1';
+    submitBtn.style.cursor = hasMissing ? 'not-allowed' : 'pointer';
+    if (hasMissing) submitBtn.title = '有必填项未填写，请返回修改';
+    else submitBtn.title = '';
+  }
+
+  document.getElementById('review-overlay').classList.add('active');
+}
+
+function closeReview() {
+  document.getElementById('review-overlay').classList.remove('active');
+}
+
+function openConfirm() {
+  const submitBtn = document.getElementById('review-submit-btn');
+  if (submitBtn && submitBtn.disabled) return;
+  document.getElementById('confirm-modal').classList.add('active');
+}
+
+function closeConfirm() {
+  document.getElementById('confirm-modal').classList.remove('active');
+}
+
+function finalSubmit() {
+  closeConfirm();
+  closeReview();
+  localStorage.setItem('candidate_answers', JSON.stringify(collectAnswers()));
+  const loader = document.getElementById('loading-overlay');
+  loader.classList.add('active');
+  // 重置进度条动画
+  const bar = loader.querySelector('.loading-progress-bar');
+  if (bar) { bar.style.animation = 'none'; bar.offsetHeight; bar.style.animation = ''; }
+  setTimeout(() => {
+    loader.classList.remove('active');
+    showPage(2);
+  }, 3200);
+}
+
+function submitAssessment() {
+  openReview();
+}
+
+// ==================== 渲染：对话记录 & 作答记录 ====================
+function renderDialog(containerId) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  const log = getDialog();
+  if (!log.length) {
+    container.innerHTML = '<div class="dialog-empty">暂无AI协作对话记录。回到测评页面与AI助手交流后，记录会自动保存至此。</div>';
+    return;
+  }
+  container.innerHTML = log.map(m => `
+    <div class="dialog-record-item">
+      <span class="dialog-role ${m.role}">${m.role === 'user' ? '候选人' : 'AI助手'}</span>
+      <div class="dialog-bubble">${escapeHtml(m.text)}<span class="dialog-time">${m.time || ''}</span></div>
+    </div>
+  `).join('');
+}
+
+function renderAnswers(containerId) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  const a = getAnswers();
+  if (!a.step1) {
+    container.innerHTML = '<div class="dialog-empty">暂无作答记录。请完成测评后提交。</div>';
+    return;
+  }
+  const s1 = a.step1 || {}, s2 = a.step2 || {}, s3 = a.step3 || {}, s4 = a.step4 || {};
+  const collabLabels = ['明确政策类', '模糊/边缘问题', '置信度<0.7', '输出与文档不一致'];
+  container.innerHTML = `
+    <div class="answer-block">
+      <div class="answer-step-label">Step 1 · 问题拆解</div>
+      <div class="answer-kv"><b>#2 错误类型：</b>${escapeHtml(s1.errorType2) || '—'}</div>
+      <div class="answer-kv"><b>#3 错误类型：</b>${escapeHtml(s1.errorType3) || '—'}</div>
+      <div class="answer-kv"><b>优先排查：</b>${escapeHtml(s1.priorityId) || '—'}</div>
+      <div class="answer-kv"><b>优先原因：</b>${escapeHtml(s1.priorityReason) || '—'}</div>
+    </div>
+    <div class="answer-block">
+      <div class="answer-step-label">Step 2 · 根因定位</div>
+      <div class="answer-kv"><b>选择组件：</b>${escapeHtml(s2.rootCause) || '—'}</div>
+      <div class="answer-kv"><b>选择理由：</b>${escapeHtml(s2.choiceReason) || '—'}</div>
+      <div class="answer-kv"><b>放弃风险：</b>${escapeHtml(s2.abandonRisk) || '—'}</div>
+      <div class="answer-kv"><b>Plan B：</b>${escapeHtml(s2.planB) || '—'}</div>
+    </div>
+    <div class="answer-block">
+      <div class="answer-step-label">Step 3 · 修复方案</div>
+      <div class="answer-kv"><b>修改内容：</b>${escapeHtml(s3.fixContent) || '—'}</div>
+      ${(s3.collab || []).map((c, i) => `<div class="answer-kv"><b>${collabLabels[i] || ''}：</b>${escapeHtml(c) || '—'}</div>`).join('')}
+      <div class="answer-kv"><b>成本影响：</b>${escapeHtml(s3.costImpact) || '—'}</div>
+    </div>
+    <div class="answer-block">
+      <div class="answer-step-label">Step 4 · 验证兜底</div>
+      ${(s4.tests || []).map((t, i) => `<div class="answer-kv"><b>验证用例${i + 1}：</b>${escapeHtml(t) || '—'}</div>`).join('')}
+      <div class="answer-kv"><b>发现问题机制：</b>${escapeHtml(s4.detect) || '—'}</div>
+      <div class="answer-kv"><b>责任归属：</b>${escapeHtml(s4.responsibility) || '—'}</div>
+      <div class="answer-kv"><b>回滚策略：</b>${escapeHtml(s4.rollback) || '—'}</div>
+    </div>
+  `;
+}
+
+function toggleRecord(type) {
+  if (type === 'answers') {
+    const el = document.getElementById('record-answers');
+    renderAnswers('answers-detail-body');
+    el.style.display = el.style.display === 'none' ? 'block' : 'none';
+  } else {
+    const el = document.getElementById('record-dialog');
+    renderDialog('dialog-detail-body');
+    el.style.display = el.style.display === 'none' ? 'block' : 'none';
+  }
+}
+
+// ==================== PAGE 3: TOGGLE CARD ====================
+function toggleCard(card) {
+  card.classList.toggle('expanded');
+  const toggle = card.querySelector('.output-card-toggle');
+  toggle.textContent = card.classList.contains('expanded') ? '收起 ▲' : '展开 ▼';
+}
+
+// ==================== INIT ====================
+function initScatterDots() {
+  for (let i = 1; i <= 7; i++) {
+    const container = document.getElementById('scatter' + i);
+    if (!container) continue;
+    for (let j = 0; j < 25; j++) {
+      const dot = document.createElement('div');
+      dot.className = 'dot';
+      dot.style.left = (5 + Math.random() * 90) + '%';
+      container.appendChild(dot);
+    }
+  }
+}
+
+// ==================== 预置示例数据（演示用，保证报告页打开即有内容）====================
+function ensureDemoData() {
+  if (!localStorage.getItem('ai_dialog')) {
+    const demo = [
+      { role: 'user', text: '对比#1和#2的Trace', time: '14:08:10' },
+      { role: 'bot', text: '#1：用户问"退货"→触发search_docs→返回3条chunks→准确回答。#2：用户问"运费"→未触发search_docs→直接生成回答。关键差异：意图识别或Schema描述。', time: '14:08:11' },
+      { role: 'user', text: '解释RAG排序原理', time: '14:16:20' },
+      { role: 'bot', text: 'RAG检索通常分三步：1) 向量检索召回候选chunks；2) 重排序模型打分；3) 取top-K送入Prompt。常见问题是：召回正确但排序错误，或embedding语义漂移。', time: '14:16:21' },
+      { role: 'user', text: '检查我的逻辑', time: '14:30:05' },
+      { role: 'bot', text: '请粘贴你的分析内容，我会帮你检查逻辑链条是否完整、是否有遗漏的证据支撑。', time: '14:30:06' }
+    ];
+    localStorage.setItem('ai_dialog', JSON.stringify(demo));
+  }
+  if (!localStorage.getItem('candidate_answers')) {
+    const demoA = {
+      step1: { errorType2: '未调用工具', errorType3: '检索错误', priorityId: '#2', priorityReason: '#2完全跳过了检索环节，属于工具调用层的断链，比#3的检索结果问题更基础、影响面更大。' },
+      step2: { rootCause: '调整 Tool Schema', choiceReason: '#2中"运费谁承担"未触发search_docs，而#1"退货政策"触发了。两者都是政策类问题，说明Schema的description未覆盖运费类意图，属于Schema描述不充分导致路由失效。', abandonRisk: 'Prompt修改风险最低但治标不治本——即便强调"必须调用工具"，意图识别仍依赖Schema描述匹配。RAG检索策略不修改是因为当前召回链路正常(#1/#3都成功召回)，瓶颈在触发环节而非召回质量。', planB: '若Schema修改无效，下一步改检索策略：增加query改写或同义词扩展，并加入检索置信度监控，区分"未触发"与"触发但低质"。' },
+      step3: { fixContent: '将search_docs的description从"搜索商品相关文档"扩展为"搜索商品政策、运费、退款、售后等业务规则文档"，并在examples字段补充典型query样例，提升运费类意图的触发率。', collab: ['自主处理', '人工辅助', '必须人工介入', '必须人工介入'], costImpact: 'description扩展会增加少量token(约+15)，但减少幻觉带来的客服返工成本。延迟基本无影响(仍在路由阶段)。通过限制examples数量(≤5)控制token增长。' },
+      step4: { tests: ['正常查询：退货政策是什么', '边界表述：东西不要了运费算谁的', '过时政策：旧的7天无理由退换规则'], detect: '每小时抽样5%会话自动比对Agent回答与知识库最新版本，不一致即告警；同时接入投诉工单回流触发复盘。', responsibility: '若仍出错需区分：未触发工具→Schema描述问题(本次修改)；触发但答错→检索排序或模型理解问题(固有局限)。', rollback: '回滚至修改前版本(v1.2)。决策标准：错误率较基线上升超2个百分点，或连续3次抽样不一致。' }
+    };
+    localStorage.setItem('candidate_answers', JSON.stringify(demoA));
+  }
+}
+
+ensureDemoData();
+initScatterDots();
+</script>
+</body>
+</html>
